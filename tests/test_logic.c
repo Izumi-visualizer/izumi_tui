@@ -100,6 +100,9 @@ static void command_errors_and_settings(void) {
     CHECK(command(&app, "set show_empty_rows on") == NO_ERROR && app.config.show_empty_rows);
     CHECK(command(&app, "toggleemptyrows") == NO_ERROR && !app.config.show_empty_rows);
     CHECK(command(&app, "set show_empty_rows invalid") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "set watch_files on") == NO_ERROR && app.config.watch_files);
+    CHECK(command(&app, "set watch_files off") == NO_ERROR && !app.config.watch_files);
+    CHECK(command(&app, "set watch_files") == ERROR_WRONG_AMOUNT_ARGS);
     CHECK(command(&app, "panelsync") == NO_ERROR && app.windows_synced);
     CHECK(command(&app, "paneldesync") == NO_ERROR && !app.windows_synced);
     CHECK(command(&app, "ca") == NO_ERROR && app.windows == NULL);

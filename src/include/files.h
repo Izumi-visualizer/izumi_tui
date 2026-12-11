@@ -19,6 +19,7 @@
 #define FILES_H
 
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <stdbool.h>
 
 #include <izumi/data_structs.h>
@@ -29,6 +30,19 @@ struct FileData_s {
 };
 
 typedef struct FileData_s FileData;
+
+typedef struct {
+    char *path;
+    struct stat observed;
+} TraceWatch;
+
+/* Capture a baseline before loading, then report each new file version once. */
+void watch_trace(TraceWatch *watch, char *path);
+bool trace_changed(TraceWatch *watch);
+
+/* Keep the current trace if any source cannot be reloaded. */
+bool reload_trace(const TraceWatch *primary, const TraceWatch *attached,
+                  size_t count, InstructionTableArray *tables);
 
 /*
  * This function checks if a file exists and if it is a file.

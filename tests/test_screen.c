@@ -343,6 +343,23 @@ static void marker_delta(void) {
     cleanup_app(&app);
 }
 
+static void reload_dialog_on_small_terminals(void) {
+    ApplicationData app = {.config = {.watch_files = true}, .error = NO_ERROR};
+    new_window(&app);
+    app.windows[0]->reload_pending = true;
+    char text[20];
+    CHECK(resizeterm(2, 20) == OK);
+    render(&app);
+    CHECK(mvinnstr(1, 0, text, 13) != ERR && strcmp(text, "Reload? [y/N]") == 0);
+    CHECK(resizeterm(10, 20) == OK);
+    render(&app);
+    // newscr is the composed virtual screen, including the overlay.
+    CHECK(mvwinnstr(newscr, 4, 2, text, 14) != ERR);
+    CHECK(strncmp(text, "Reload? [y/N]", 13) == 0);
+    CHECK(resizeterm(30, 100) == OK);
+    cleanup_app(&app);
+}
+
 static void long_file_names(void) {
     ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3,
                                        .show_empty_rows = false}, .error = NO_ERROR};
@@ -414,6 +431,7 @@ int main(void) {
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
     RUN(marker_delta);
+    RUN(reload_dialog_on_small_terminals);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

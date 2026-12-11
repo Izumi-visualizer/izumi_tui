@@ -80,12 +80,11 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     char *expanded = expand_path(file_name);
     if (expanded == NULL) return ERROR_FILE_NOT_EXISTS;
     char *path = realpath(expanded, NULL);
-    free(expanded);
     FileData file_data = check_file(path);
 
-    if (!file_data.exists) { free(path); return ERROR_FILE_NOT_EXISTS; }
+    if (!file_data.exists) { free(expanded); free(path); return ERROR_FILE_NOT_EXISTS; }
 
-    if (!file_data.is_file) { free(path); return ERROR_NOT_A_FILE; }
+    if (!file_data.is_file) { free(expanded); free(path); return ERROR_NOT_A_FILE; }
 
 
     if (app_data->windows[app_data->window_focused]->filename != NULL) {
@@ -96,6 +95,8 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     free(app_data->windows[app_data->window_focused]->last_search.pattern);
     app_data->windows[app_data->window_focused]->last_search.pattern = NULL;
     WindowData *window = app_data->windows[app_data->window_focused];
+    watch_trace(&window->trace_watch, expanded);
+    window->reload_pending = false;
     window->filename = read_file(path, window->tables_array);
     free(path);
     // Keep the name the user typed even when a symlink or tilde was resolved.
@@ -117,13 +118,17 @@ ErrorKind attach_cb(ApplicationData *app_data, const char * argv[]) {
     char *expanded = expand_path(argv[0]);
     if (expanded == NULL) return ERROR_FILE_NOT_EXISTS;
     char *path = realpath(expanded, NULL);
-    free(expanded);
     FileData file_data = check_file(path);
-    if (!file_data.exists) { free(path); return ERROR_FILE_NOT_EXISTS; }
-    if (!file_data.is_file) { free(path); return ERROR_NOT_A_FILE; }
+    if (!file_data.exists) { free(expanded); free(path); return ERROR_FILE_NOT_EXISTS; }
+    if (!file_data.is_file) { free(expanded); free(path); return ERROR_NOT_A_FILE; }
 
     // Source 0 is the primary trace; each attached file receives the next ID.
     uint32_t source = win_data->lane_sources_amount + 1;
+    TraceWatch *watches = realloc(win_data->attached_watches, source * sizeof(*watches));
+    if (watches == NULL) { free(expanded); free(path); return ERROR_ON_EXE; }
+    win_data->attached_watches = watches;
+    watches[source-1] = (TraceWatch){0};
+    watch_trace(&watches[source-1], expanded);
     attach_trace(path, win_data->tables_array, source);
 
     win_data->lane_sources = realloc(win_data->lane_sources,
@@ -169,12 +174,14 @@ ErrorKind set_cb(ApplicationData *app_data, const int argc, const char *argv[]) 
         const char* value = argv[1];
         if (!parse_u64(value, &app_data->config.stage_width)) return ERROR_WRONG_ARGS;
     }
-    else if (strcmp(config, "show_empty_rows") == 0) {
+    else if (strcmp(config, "show_empty_rows") == 0 || strcmp(config, "watch_files") == 0) {
         if (argc != 2) return ERROR_WRONG_AMOUNT_ARGS;
+        bool *setting = strcmp(config, "show_empty_rows") == 0 ?
+            &app_data->config.show_empty_rows : &app_data->config.watch_files;
         if (strcmp(argv[1], "on") == 0)
-            app_data->config.show_empty_rows = true;
+            *setting = true;
         else if (strcmp(argv[1], "off") == 0)
-            app_data->config.show_empty_rows = false;
+            *setting = false;
         else
             return ERROR_WRONG_ARGS;
     }
@@ -663,12 +670,13 @@ char *compute_autocomplete_suggestion(ApplicationData *app_data) {
     if (strcmp(command_name, "set") == 0) {
         // idx 1: first arg options
         if (idx == 1) {
-            const char *opts[] = {"bar_offset", "stage_width", "color", "show_empty_rows"};
-            result = complete_from_list(partial, opts, 4);
+            const char *opts[] = {"bar_offset", "stage_width", "color", "show_empty_rows", "watch_files"};
+            result = complete_from_list(partial, opts, sizeof(opts)/sizeof(opts[0]));
             free_tokens(tokens, argc);
             return result;
         }
-        if (argc >= 2 && strcmp(tokens[1], "show_empty_rows") == 0 && idx == 2) {
+        if (argc >= 2 && idx == 2 &&
+            (strcmp(tokens[1], "show_empty_rows") == 0 || strcmp(tokens[1], "watch_files") == 0)) {
             const char *opts[] = {"on", "off"};
             result = complete_from_list(partial, opts, 2);
             free_tokens(tokens, argc);

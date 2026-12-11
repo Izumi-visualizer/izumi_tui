@@ -26,6 +26,10 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <pwd.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "files.h"
 
@@ -111,10 +115,8 @@ static void append_stage(Instruction *instruction, const Stage *stage,
     copy->name = stage->name ? strdup(stage->name) : NULL;
 }
 
-void attach_trace(const char *path, InstructionTableArray *tables_array,
-                  uint32_t source) {
-    InstructionTableArray attached = parse_file(path);
-
+static void merge_trace(InstructionTableArray *tables_array,
+                        InstructionTableArray attached, uint32_t source) {
     for (uint64_t t = 0; t < attached.qtty_tables; ++t) {
         if (attached.tables[t] == NULL) continue;
         for (uint64_t j = 0; j < 256; ++j) {
@@ -138,4 +140,109 @@ void attach_trace(const char *path, InstructionTableArray *tables_array,
     }
 
     free_InstructionTableArray(&attached);
+}
+
+void attach_trace(const char *path, InstructionTableArray *tables_array,
+                  uint32_t source) {
+    merge_trace(tables_array, parse_file(path), source);
+}
+
+void watch_trace(TraceWatch *watch, char *path) {
+    free(watch->path);
+    *watch = (TraceWatch){.path = path};
+    if (path != NULL) stat(path, &watch->observed);
+}
+
+static bool same_version(const struct stat *a, const struct stat *b) {
+    return a->st_dev == b->st_dev && a->st_ino == b->st_ino &&
+           a->st_size == b->st_size &&
+           a->st_mtim.tv_sec == b->st_mtim.tv_sec &&
+           a->st_mtim.tv_nsec == b->st_mtim.tv_nsec &&
+           a->st_ctim.tv_sec == b->st_ctim.tv_sec &&
+           a->st_ctim.tv_nsec == b->st_ctim.tv_nsec;
+}
+
+bool trace_changed(TraceWatch *watch) {
+    struct stat current;
+    if (watch->path == NULL || stat(watch->path, &current) != 0 ||
+        !S_ISREG(current.st_mode) || same_version(&watch->observed, &current))
+        return false;
+    watch->observed = current;
+    return true;
+}
+
+static bool copy_snapshot(int input, FILE *snapshot, const struct stat *observed) {
+    char buffer[64 * 1024];
+    struct stat current;
+    if (fstat(input, &current) != 0 || !S_ISREG(current.st_mode) ||
+        !same_version(observed, &current)) return false;
+
+    // Copy only the observed length, even if a writer keeps appending.
+    off_t remaining = current.st_size;
+    while (remaining > 0) {
+        size_t length = remaining > (off_t)sizeof(buffer) ? sizeof(buffer) : (size_t)remaining;
+        ssize_t got = read(input, buffer, length);
+        if (got < 0 && errno == EINTR) continue;
+        if (got <= 0 || fwrite(buffer, 1, (size_t)got, snapshot) != (size_t)got)
+            return false;
+        remaining -= got;
+    }
+
+    return fflush(snapshot) == 0 && fstat(input, &current) == 0 &&
+           same_version(observed, &current);
+}
+
+static bool validate_snapshot(const char *path) {
+    // libizumi's parser calls exit() on bad input. Validate the very same
+    // bytes in a child before parsing in the TUI process.
+    pid_t child = fork();
+    if (child == 0) {
+        close(STDOUT_FILENO);
+        close(STDERR_FILENO);
+        InstructionTableArray tables = parse_file(path);
+        free_InstructionTableArray(&tables);
+        exit(EXIT_SUCCESS);
+    }
+    if (child < 0) return false;
+
+    int status;
+    pid_t waited;
+    do {
+        waited = waitpid(child, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    return waited == child && WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
+static bool parse_snapshot(const TraceWatch *watch, InstructionTableArray *tables) {
+    int input = open(watch->path, O_RDONLY | O_NONBLOCK);
+    if (input < 0) return false;
+
+    FILE *snapshot = tmpfile();
+    bool copied = snapshot != NULL && copy_snapshot(input, snapshot, &watch->observed);
+    close(input);
+    if (snapshot == NULL) return false;
+
+    char path[64];
+    snprintf(path, sizeof(path), "/proc/self/fd/%d", fileno(snapshot));
+    bool valid = copied && validate_snapshot(path);
+    if (valid) *tables = parse_file(path);
+    fclose(snapshot);
+    return valid;
+}
+
+bool reload_trace(const TraceWatch *primary, const TraceWatch *attached,
+                  size_t count, InstructionTableArray *tables) {
+    InstructionTableArray replacement;
+    if (!parse_snapshot(primary, &replacement)) return false;
+    for (size_t i = 0; i < count; ++i) {
+        InstructionTableArray lanes;
+        if (!parse_snapshot(&attached[i], &lanes)) {
+            free_InstructionTableArray(&replacement);
+            return false;
+        }
+        merge_trace(&replacement, lanes, i + 1);
+    }
+    free_InstructionTableArray(tables);
+    *tables = replacement;
+    return true;
 }

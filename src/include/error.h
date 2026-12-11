@@ -33,6 +33,7 @@ enum ErrorKind_e {
     ERROR_NO_TRACE_OPEN,
     ERROR_NO_RESULT,
     ERROR_IDX_BIGGER,
+    ERROR_RELOAD_TRACE,
 
     ERRORS_AMOUNT,
     NO_ERROR
@@ -54,6 +55,7 @@ static char *error_msg[ERRORS_AMOUNT] = {
     N_("No trace open on the focused panel"),
     N_("No result on the search"),
     N_("Index is bigger than array"),
+    N_("Reload failed; keeping the open trace"),
 };
 
 #endif

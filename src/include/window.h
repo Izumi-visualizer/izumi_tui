@@ -25,6 +25,7 @@
 #include <stdint.h>
 
 #include "error.h"
+#include "files.h"
 
 #include <izumi/data_structs.h>
 
@@ -75,6 +76,7 @@ struct Configuration_s {
     uint64_t bar_offset;
     uint64_t stage_width;
     bool show_empty_rows;
+    bool watch_files;
 
     // 0: commands, 1: box, 2: text, 3: status, 4-9: stages
     ColorData colors[COLORS_AMOUNT];
@@ -112,6 +114,9 @@ struct WindowData_s {
     uint64_t first_cycle;
 
     char *filename;
+    TraceWatch trace_watch;
+    TraceWatch *attached_watches;
+    bool reload_pending;
 
     SearchData last_search; // used for next appearance of searched element
     

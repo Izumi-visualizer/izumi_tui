@@ -65,6 +65,16 @@ msgstr ""
 msgid "Index is bigger than array"
 msgstr ""
 
+msgid "Reload failed; keeping the open trace"
+msgstr ""
+
+#, c-format
+msgid "Panel %lu: trace changed. Reload? [y/N]"
+msgstr ""
+
+msgid "Reload? [y/N]"
+msgstr ""
+
 #: src/main.c:32
 #, c-format
 msgid "Usage: %s [OPTION]... [FILE]...\n"

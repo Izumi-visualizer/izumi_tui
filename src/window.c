@@ -24,6 +24,7 @@
 #include <wchar.h>
 #include <unistd.h>
 #include <stdint.h>
+#include <time.h>
 
 #include "window.h"
 #include "config.h"
@@ -58,6 +59,9 @@ void new_window(ApplicationData *app_data) {
     win_data->win = newwin(win_data->height, win_data->width, win_data->y, win_data->x);
 
     win_data->filename = NULL;
+    win_data->trace_watch = (TraceWatch){0};
+    win_data->attached_watches = NULL;
+    win_data->reload_pending = false;
     win_data->first_instruction = 0;
     win_data->first_subrow = 0;
     win_data->first_cycle = 0;
@@ -102,6 +106,7 @@ void close_window(WindowData *win_data) {
     }
 
     clear_lane_sources(win_data);
+    free(win_data->trace_watch.path);
     free(win_data->timelines);
 
     free(win_data);
@@ -194,6 +199,7 @@ void init_application(ApplicationData *app_data) {
     app_data->config.bar_offset = 32;
     app_data->config.stage_width = 3;
     app_data->config.show_empty_rows = true;
+    app_data->config.watch_files = false;
 
     app_data->quit_requested = false;
 
@@ -203,18 +209,70 @@ void init_application(ApplicationData *app_data) {
     execute_config_commands(app_data, read_config_file(get_config_path()));
 }
 
+static WindowData *pending_reload(ApplicationData *app_data) {
+    if (!app_data->config.watch_files || app_data->mode != NORMAL) return NULL;
+    for (uint64_t i = 0; i < app_data->windows_qtty; ++i)
+        if (app_data->windows[i]->reload_pending) return app_data->windows[i];
+    return NULL;
+}
+
+static bool detect_trace_changes(ApplicationData *app_data) {
+    bool changed = false;
+    for (uint64_t i = 0; i < app_data->windows_qtty; ++i) {
+        WindowData *win = app_data->windows[i];
+        bool pending = trace_changed(&win->trace_watch);
+        for (size_t j = 0; j < win->lane_sources_amount; ++j)
+            if (trace_changed(&win->attached_watches[j])) pending = true;
+        if (pending) win->reload_pending = true;
+        changed |= pending;
+    }
+    return changed;
+}
+
 void main_loop(ApplicationData *app_data) {
+    uint64_t next_check = 0;
     render(app_data);
     while (!app_data->quit_requested) {
+        timeout(app_data->config.watch_files ? 500 : -1);
+        int key = getch();
+        WindowData *win = pending_reload(app_data);
+        bool redraw = key != ERR;
 
-        parse_input(app_data, getch());
-        render(app_data);
+        if (win != NULL && key != ERR && key != KEY_RESIZE) {
+            if (key == 'y' || key == 'Y') {
+                if (!reload_trace(&win->trace_watch, win->attached_watches,
+                                  win->lane_sources_amount, win->tables_array))
+                    app_data->error = ERROR_RELOAD_TRACE;
+                win->reload_pending = false;
+            } else if (key == 'n' || key == 'N' || key == 27 || key == '\n' || key == KEY_ENTER) {
+                win->reload_pending = false;
+            } else {
+                redraw = false;
+            }
+        } else if (key != ERR) {
+            parse_input(app_data, key);
+        }
+        if (app_data->config.watch_files && !app_data->quit_requested) {
+            struct timespec now = {0};
+            clock_gettime(CLOCK_MONOTONIC, &now);
+            uint64_t ms = (uint64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+            if (ms >= next_check || key == ERR) {
+                next_check = ms + 500;
+                if (detect_trace_changes(app_data) && win == NULL && pending_reload(app_data) != NULL)
+                    redraw = true;
+            }
+        }
+        if (redraw) render(app_data);
     }
 }
 
 void clear_lane_sources(WindowData *win_data) {
-    for (uint64_t i = 0; i < win_data->lane_sources_amount; ++i)
+    for (uint64_t i = 0; i < win_data->lane_sources_amount; ++i) {
         free(win_data->lane_sources[i]);
+        if (win_data->attached_watches != NULL) free(win_data->attached_watches[i].path);
+    }
+    free(win_data->attached_watches);
+    win_data->attached_watches = NULL;
     free(win_data->lane_sources);
     win_data->lane_sources = NULL;
     win_data->lane_sources_amount = 0;
@@ -739,6 +797,29 @@ void render_status_bar(ApplicationData *app_data) {
 
 }
 
+static void render_reload_dialog(WindowData *pending) {
+    char message[128];
+    snprintf(message, sizeof(message), _("Panel %lu: trace changed. Reload? [y/N]"), pending->index);
+    int rows = getmaxy(stdscr), columns = getmaxx(stdscr);
+    int width = (int)strlen(message) + 4;
+    if (width > columns) width = columns;
+    if (rows < 4 || width < 5) {
+        mvaddnstr(rows-1, 0, _("Reload? [y/N]"), columns-1);
+        wnoutrefresh(stdscr);
+        return;
+    }
+
+    WINDOW *dialog = newwin(3, width, (rows-3)/2, (columns-width)/2);
+    if (dialog == NULL) return;
+    box(dialog, 0, 0);
+    if ((int)strlen(message) > width-4)
+        mvwaddnstr(dialog, 1, 2, _("Reload? [y/N]"), width-4);
+    else
+        mvwaddnstr(dialog, 1, 2, message, width-4);
+    wnoutrefresh(dialog);
+    delwin(dialog);
+}
+
 void render(ApplicationData *app_data) {
     // Stage stdscr (status bar) before the panels: after a resize ncurses
     // clears stdscr, and staging it last would paint that blank screen over
@@ -752,6 +833,8 @@ void render(ApplicationData *app_data) {
         }
     }
 
+    WindowData *pending = pending_reload(app_data);
+    if (pending != NULL) render_reload_dialog(pending);
     doupdate();
 }
 
