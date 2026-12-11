@@ -180,6 +180,7 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:set stage_width (amount)` | Set width of the stage on the pipeline visualizer (not persistent) |
 | `:toggleemptyrows` | Toggle empty instruction rows across all panels |
 | `:set show_empty_rows on\|off` | Show empty instruction rows or hide them (default: `on`) |
+| `:set watch_files on\|off` | Detect changes to open traces and offer to reload them (default: `off`) |
 | `:set color (element) (foreground color) (background color) <bold>` | Set color of the element (not persistent) |
 | `:panelsync` | Sync movement of all the panels |
 | `:paneldesync` | Desync movement of all the panels |
@@ -203,6 +204,13 @@ shows the current setting. You can also put `set show_empty_rows on` or
 This toggle cannot create rows for instructions absent from the trace's ID
 space: a file containing only sequential IDs for accepted FPU operations has
 no gaps to reveal.
+
+With `:set watch_files on`, changes to the primary trace or an attached trace
+bring up a confirmation dialog. Press `y` to reload that panel's
+trace sources while keeping its markers and scroll position, or `n`/Escape
+to keep the currently displayed data. A failed reload also keeps the open
+trace. Add `set watch_files on` to your Izumi configuration to enable it at
+startup.
 
 > [!IMPORTANT]
 > Information for the `:set color` command

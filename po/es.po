@@ -63,6 +63,16 @@ msgstr "La búsqueda no ha dado resultados"
 msgid "Index is bigger than array"
 msgstr "El índice supera el tamaño del vector"
 
+msgid "Reload failed; keeping the open trace"
+msgstr "No se pudo recargar la traza; se conserva la traza abierta"
+
+#, c-format
+msgid "Panel %lu: trace changed. Reload? [y/N]"
+msgstr "Panel %lu: la traza cambió. ¿Recargar? [y/N]"
+
+msgid "Reload? [y/N]"
+msgstr "¿Recargar? [y/N]"
+
 #: src/main.c:32
 #, c-format
 msgid "Usage: %s [OPTION]... [FILE]...\n"

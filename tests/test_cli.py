@@ -22,14 +22,20 @@ def check(condition, message):
 def main():
     binary = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory(prefix="izumi-cli-") as temp:
-        env = dict(os.environ, HOME=temp, TERM="xterm")
+        env = dict(os.environ, HOME=temp, TERM="xterm", LC_ALL="C")
         for option, expected in [("--help", b"Usage:"), ("-h", b"Usage:"),
                                  ("--version", b"izumi "), ("-v", b"izumi ")]:
             result = subprocess.run([binary, option], capture_output=True, env=env, timeout=5)
             check(result.returncode == 0 and expected in result.stdout, option)
         trace = Path(temp) / "trace.log"
-        trace.write_text("Kanata\t0004\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\n"
-                         "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n")
+        attached = Path(temp) / "lanes.log"
+
+        def trace_text(label, first=0):
+            return (f"Kanata\t0004\nI\t{first}\t0\t0\nL\t{first}\t0\t0x10: {label}\n"
+                    f"S\t{first}\t0\tF\nC\t2\nR\t{first}\t0\t0\n")
+
+        trace.write_text(trace_text("nop"))
+        attached.write_text(trace_text("attached-initial", first=1))
         config = Path(temp) / ".config" / "izumi"
         config.mkdir(parents=True)
         (config / "config").write_text("newpanel\n")
@@ -40,12 +46,15 @@ def main():
                                    preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0))
         os.close(slave)
         output = bytearray()
+        consumed = 0
 
         def drain_until(marker):
+            nonlocal consumed
             deadline = time.monotonic() + 5
-            start = len(output)
             while time.monotonic() < deadline:
-                if marker in output[start:]:
+                index = output.find(marker, consumed)
+                if index != -1:
+                    consumed = index + len(marker)
                     return
                 if not select.select([master], [], [], 0.1)[0]:
                     continue
@@ -66,6 +75,35 @@ def main():
             os.kill(process.pid, signal.SIGWINCH)
             os.write(master, b":findinst nop\n:set show_empty_rows off\n")
             drain_until(b"off")
+            os.write(master, b":attach " + os.fsencode(attached) + b"\n")
+            drain_until(b"attached-initial")
+            # Replacement while disabled must not interrupt typing. Enabling
+            # must detect even a replacement with an unchanged timestamp.
+            replacement = trace.with_suffix(".tmp")
+            replacement.write_text(trace_text("discarded-version"))
+            os.utime(replacement, ns=(trace.stat().st_atime_ns, trace.stat().st_mtime_ns))
+            replacement.replace(trace)
+            os.write(master, b":set watch_files on\n")
+            drain_until(b"Reload? [y/N]")
+            os.write(master, b"xn:set show_empty_rows on\n")
+            drain_until(b"Empty rows: on")
+            check(b"discarded-version" not in output, "cancelled trace was displayed")
+
+            trace.write_text(trace_text("accepted-version"))
+            drain_until(b"Reload? [y/N]")
+            os.write(master, b"Y")
+            drain_until(b"accepted-version")
+            attached.write_text(trace_text("updated-lane", first=1))
+            drain_until(b"Reload? [y/N]")
+            os.write(master, b"y")
+            drain_until(b"updated-lane")
+
+            attached.write_text("Kanata\t0004\n!")
+            drain_until(b"Reload? [y/N]")
+            os.write(master, b"y")
+            drain_until(b"Reload failed; keeping the open trace")
+            os.write(master, b":findinst updated-lane\n:set watch_files off\n")
+            drain_until(b"Empty rows: on")
             os.write(master, b":quit\n")
             while process.poll() is None:
                 if select.select([master], [], [], 0.1)[0]:
@@ -89,7 +127,7 @@ def main():
                 process.kill()
             process.wait(timeout=5)
             os.close(master)
-    print("PASS: CLI help/version and PTY startup/resize/quit")
+    print("PASS: CLI help/version and PTY startup/resize/reload/quit")
 
 
 if __name__ == "__main__":

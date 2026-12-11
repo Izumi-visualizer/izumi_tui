@@ -6,9 +6,11 @@
 /* GNU ld wraps only application-object references. libc/ncurses/sanitizer
  * allocations remain untouched; failures are one-shot and opt-in. */
 static int malloc_after = -1, realloc_after = -1, strdup_after = -1;
+static int read_after = -1;
 void *__real_malloc(size_t);
 void *__real_realloc(void *, size_t);
 char *__real_strdup(const char *);
+ssize_t __real_read(int, void *, size_t);
 
 static bool fail_now(int *remaining) {
     if (*remaining < 0) return false;
@@ -24,6 +26,25 @@ void *__wrap_realloc(void *pointer, size_t size) {
 }
 char *__wrap_strdup(const char *text) {
     return fail_now(&strdup_after) ? NULL : __real_strdup(text);
+}
+ssize_t __wrap_read(int fd, void *buffer, size_t length) {
+    if (!fail_now(&read_after)) return __real_read(fd, buffer, length);
+    errno = EIO;
+    return -1;
+}
+
+static void snapshot_io_failure(void) {
+    char *path = trace_file("Kanata\t0004\n");
+    TraceWatch file = {0};
+    watch_trace(&file, strdup(path));
+    InstructionTableArray tables = {0};
+    get_instruction(&tables, 0);
+    read_after = 0;
+    CHECK(!reload_trace(&file, NULL, 0, &tables));
+    CHECK(tables.tables[0]->content[0].valid);
+    free_InstructionTableArray(&tables);
+    free(file.path);
+    remove_trace(path);
 }
 
 static void config_allocation_failures(void) {
@@ -65,5 +86,6 @@ static void path_allocation_failures(void) {
 int main(void) {
     RUN(config_allocation_failures);
     RUN(path_allocation_failures);
+    RUN(snapshot_io_failure);
     return EXIT_SUCCESS;
 }
