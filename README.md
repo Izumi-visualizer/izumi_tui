@@ -183,11 +183,17 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:set color (element) (foreground color) (background color) <bold>` | Set color of the element (not persistent) |
 | `:panelsync` | Sync movement of all the panels |
 | `:paneldesync` | Desync movement of all the panels |
-| `:timelinedelta (index) (index)` | Show the absolute cycle difference between two timeline markers in the focused panel |
+| `:createmarker [cycle]` / `:cmark [cycle]` | Mark the given cycle, or the first visible cycle by default |
+| `:removemarker (index)` / `:rmmark (index)` | Remove a marker by its displayed index |
+| `:movemarker (index) (cycle)` / `:mvmark (index) (cycle)` | Move a marker to another cycle |
+| `:markerdelta (index) (index)` | Show the absolute cycle difference between two markers in the focused panel |
 
-Use the zero-based indices displayed next to the timelines. For example, after
-`:ctime 100` and `:ctime 145` in an empty panel, `:timelinedelta 0 1` shows
+Use the zero-based indices displayed next to the markers. For example, after
+`:cmark 100` and `:cmark 145` in an empty panel, `:markerdelta 0 1` shows
 `Delta: 45 cycles` in the status bar.
+
+The old `createtimeline`, `removetimeline`, and `movetimeline` names and
+their short aliases (`ctime`, `rmtime`, `mvtime`) still work.
 
 Paths passed to `:open`/`:o` and `:attach`/`:at` support `~/…` using `$HOME`
 and `~username/…` using that user's home directory. Autocomplete uses the same

@@ -84,7 +84,14 @@ static void spanish(void) {
     window_line(win, 2, text, 20);
     CHECK(strstr(text, "Carril 0") != NULL);
     window_line(win, win->height - 2, text, 60);
-    CHECK(strstr(text, "temporal 0, ciclo 123456") != NULL);
+    CHECK(strstr(text, "Marcador 0, ciclo 123456") != NULL);
+
+    CHECK(command(&app, "cmark 123500") == NO_ERROR);
+    CHECK(command(&app, "markerdelta 0 1") == NO_ERROR);
+    render_status_bar(&app);
+    status_line(text, 40);
+    CHECK(strstr(text, "Diferencia: 44 ciclos") != NULL);
+    render_status_bar(&app);
 
     status_line(text, 40);
     CHECK(strstr(text, " NORMAL ") == text && strstr(text, "Filas vac") != NULL);

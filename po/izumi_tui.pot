@@ -87,7 +87,11 @@ msgstr ""
 
 #: src/window.c:551
 #, c-format
-msgid "Timeline %lu at cycle %lu"
+msgid "Marker %lu at cycle %lu"
+msgstr ""
+
+#, c-format
+msgid "Delta: %lu cycles"
 msgstr ""
 
 #. TRANSLATORS: name of the mode shown in the status bar.

@@ -43,10 +43,10 @@ CommandFixedArglistCallback findinst_cb;
 CommandNoArgsCallback next_cb;
 CommandNoArgsCallback prev_cb;
 CommandNoArgsCallback quit_cb;
-CommandArglistCallback createtimeline_cb;
-CommandFixedArglistCallback removetimeline_cb;
-CommandFixedArglistCallback movetimeline_cb;
-CommandFixedArglistCallback timelinedelta_cb;
+CommandArglistCallback createmarker_cb;
+CommandFixedArglistCallback removemarker_cb;
+CommandFixedArglistCallback movemarker_cb;
+CommandFixedArglistCallback markerdelta_cb;
 
 const Command COMMANDS[] = {
     CMD_ALIAS("n", "newpanel"),
@@ -70,13 +70,19 @@ const Command COMMANDS[] = {
     CMD_NO_ARGS("prev", prev_cb),
     CMD_ALIAS("q", "quit"),
     CMD_NO_ARGS("quit", quit_cb),
-    CMD_ALIAS("ctime", "createtimeline"),
-    CMD_ARGLIST("createtimeline", createtimeline_cb),
-    CMD_ALIAS("rmtime", "removetimeline"),
-    CMD_FIXED_ARGLIST("removetimeline", 1, removetimeline_cb),
-    CMD_ALIAS("mvtime", "movetimeline"),
-    CMD_FIXED_ARGLIST("movetimeline", 2, movetimeline_cb),
-    CMD_FIXED_ARGLIST("timelinedelta", 2, timelinedelta_cb),
+    CMD_ALIAS("ctime", "createmarker"),
+    CMD_ALIAS("createtimeline", "createmarker"),
+    CMD_ALIAS("cmark", "createmarker"),
+    CMD_ARGLIST("createmarker", createmarker_cb),
+    CMD_ALIAS("rmtime", "removemarker"),
+    CMD_ALIAS("removetimeline", "removemarker"),
+    CMD_ALIAS("rmmark", "removemarker"),
+    CMD_FIXED_ARGLIST("removemarker", 1, removemarker_cb),
+    CMD_ALIAS("mvtime", "movemarker"),
+    CMD_ALIAS("movetimeline", "movemarker"),
+    CMD_ALIAS("mvmark", "movemarker"),
+    CMD_FIXED_ARGLIST("movemarker", 2, movemarker_cb),
+    CMD_FIXED_ARGLIST("markerdelta", 2, markerdelta_cb),
 };
 
 #endif

@@ -141,8 +141,8 @@ struct ApplicationData_s {
 
     bool quit_requested;
 
-    bool show_timeline_delta;
-    uint64_t timeline_delta;
+    bool show_marker_delta;
+    uint64_t marker_delta;
     ErrorKind error;
 };
 

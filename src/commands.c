@@ -342,8 +342,8 @@ ErrorKind quit_cb(ApplicationData *app_data) {
     return NO_ERROR;
 }
 
-ErrorKind createtimeline_cb(ApplicationData *app_data, const int argc, const char *argv[]) {
-    // createtimeline [cycle]
+ErrorKind createmarker_cb(ApplicationData *app_data, const int argc, const char *argv[]) {
+    // createmarker [cycle]
     if (argc > 1) return ERROR_WRONG_AMOUNT_ARGS;
 
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
@@ -376,7 +376,7 @@ ErrorKind createtimeline_cb(ApplicationData *app_data, const int argc, const cha
 }
 
 
-ErrorKind removetimeline_cb(ApplicationData *app_data, const char *argv[]) {
+ErrorKind removemarker_cb(ApplicationData *app_data, const char *argv[]) {
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
     WindowData *win_data = app_data->windows[app_data->window_focused];
 
@@ -402,7 +402,7 @@ ErrorKind removetimeline_cb(ApplicationData *app_data, const char *argv[]) {
     return NO_ERROR;
 }
 
-ErrorKind movetimeline_cb(ApplicationData *app_data, const char *argv[]) {
+ErrorKind movemarker_cb(ApplicationData *app_data, const char *argv[]) {
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
 
     WindowData *win_data = app_data->windows[app_data->window_focused];
@@ -431,7 +431,7 @@ ErrorKind movetimeline_cb(ApplicationData *app_data, const char *argv[]) {
     return NO_ERROR;
 }
 
-ErrorKind timelinedelta_cb(ApplicationData *app_data, const char *argv[]) {
+ErrorKind markerdelta_cb(ApplicationData *app_data, const char *argv[]) {
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
     WindowData *win = app_data->windows[app_data->window_focused];
 
@@ -440,8 +440,8 @@ ErrorKind timelinedelta_cb(ApplicationData *app_data, const char *argv[]) {
     if (a >= win->timelines_amount || b >= win->timelines_amount) return ERROR_IDX_BIGGER;
 
     uint64_t first = win->timelines[a], second = win->timelines[b];
-    app_data->timeline_delta = first < second ? second - first : first - second;
-    app_data->show_timeline_delta = true;
+    app_data->marker_delta = first < second ? second - first : first - second;
+    app_data->show_marker_delta = true;
     return NO_ERROR;
 }
 

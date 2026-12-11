@@ -87,8 +87,12 @@ msgstr "Carril %lu"
 
 #: src/window.c:551
 #, c-format
-msgid "Timeline %lu at cycle %lu"
-msgstr "Línea temporal %lu, ciclo %lu"
+msgid "Marker %lu at cycle %lu"
+msgstr "Marcador %lu, ciclo %lu"
+
+#, c-format
+msgid "Delta: %lu cycles"
+msgstr "Diferencia: %lu ciclos"
 
 #. TRANSLATORS: name of the mode shown in the status bar.
 #: src/window.c:627
