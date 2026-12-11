@@ -51,12 +51,11 @@ bool new_window(ApplicationData *app_data) {
     if (win == NULL) return false;
     *win = (WindowData){.index = app_data->windows_qtty,
                         .last_search.data_kind = PC};
-    win->tables_array = malloc(sizeof(*win->tables_array));
+    win->tables_array = calloc(1, sizeof(*win->tables_array));
     if (win->tables_array == NULL) {
         free(win);
         return false;
     }
-    *win->tables_array = (InstructionTableArray){0};
 
     ++app_data->windows_qtty;
     get_window_data(win, app_data);

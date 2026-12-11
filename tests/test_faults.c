@@ -7,7 +7,9 @@
  * allocations remain untouched; failures are one-shot and opt-in. */
 static int malloc_after = -1, realloc_after = -1, strdup_after = -1;
 static int read_after = -1, fdopen_after = -1, fputs_after = -1;
+static int calloc_after = -1;
 void *__real_malloc(size_t);
+void *__real_calloc(size_t, size_t);
 void *__real_realloc(void *, size_t);
 char *__real_strdup(const char *);
 ssize_t __real_read(int, void *, size_t);
@@ -24,6 +26,9 @@ static bool fail_now(int *remaining) {
 }
 void *__wrap_malloc(size_t size) {
     return fail_now(&malloc_after) ? NULL : __real_malloc(size);
+}
+void *__wrap_calloc(size_t count, size_t size) {
+    return fail_now(&calloc_after) ? NULL : __real_calloc(count, size);
 }
 void *__wrap_realloc(void *pointer, size_t size) {
     return fail_now(&realloc_after) ? NULL : __real_realloc(pointer, size);
@@ -73,7 +78,7 @@ static void session_and_window_failures(void) {
     CHECK(input != NULL && output != NULL);
     SCREEN *screen = newterm("xterm", output, input);
     CHECK(screen != NULL);
-    malloc_after = 1;
+    calloc_after = 0;
     CHECK(!new_window(&empty));
     realloc_after = 0;
     CHECK(!new_window(&empty));
