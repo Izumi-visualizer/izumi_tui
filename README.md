@@ -183,6 +183,12 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:set color (element) (foreground color) (background color) <bold>` | Set color of the element (not persistent) |
 | `:panelsync` | Sync movement of all the panels |
 | `:paneldesync` | Desync movement of all the panels |
+| `:createmarker [cycle]` / `:cmark [cycle]` | Mark the given cycle, or the first visible cycle by default |
+| `:removemarker (index)` / `:rmmark (index)` | Remove a marker by its displayed index |
+| `:movemarker (index) (cycle)` / `:mvmark (index) (cycle)` | Move a marker to another cycle |
+
+The old `createtimeline`, `removetimeline`, and `movetimeline` names and
+their short aliases (`ctime`, `rmtime`, `mvtime`) still work.
 
 Paths passed to `:open`/`:o` and `:attach`/`:at` support `~/…` using `$HOME`
 and `~username/…` using that user's home directory. Autocomplete uses the same

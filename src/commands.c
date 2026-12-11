@@ -343,7 +343,7 @@ ErrorKind quit_cb(ApplicationData *app_data) {
 }
 
 ErrorKind createtimeline_cb(ApplicationData *app_data, const int argc, const char *argv[]) {
-    // createtimeline [cycle]
+    // createmarker [cycle]
     if (argc > 1) return ERROR_WRONG_AMOUNT_ARGS;
 
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
