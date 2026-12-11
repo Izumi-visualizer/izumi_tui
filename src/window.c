@@ -628,26 +628,31 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
 
     }
 
-    enable_colors_win(app_data, win_data, COLOR_TEXT_BOLD);
-    mvwprintw(win_data->win, 0, app_data->config.bar_offset + 1, "v %lu", win_data->first_cycle);
+    uint64_t sidebar = app_data->config.bar_offset;
+    uint64_t stage_width = app_data->config.stage_width;
+    if (win_data->width > 2 && sidebar < win_data->width - 2 &&
+        stage_width > 0 && stage_width < UINT64_MAX) {
+        uint64_t left = sidebar + 1;
+        uint64_t stride = stage_width + 1;
+        uint64_t cycles = (win_data->width - 2 - left) / stride;
+        if (cycles > UINT64_MAX - win_data->first_cycle)
+            cycles = UINT64_MAX - win_data->first_cycle;
+        uint64_t right = left + cycles * stride;
 
-    uint64_t last_cycle = win_data->first_cycle;
-    if (app_data->config.bar_offset + 2 < win_data->width &&
-        app_data->config.stage_width > 0 && app_data->config.stage_width < UINT64_MAX)
-        last_cycle += (win_data->width - 2 - app_data->config.bar_offset)/(app_data->config.stage_width + 1);
-
-    uint64_t start_text = 2;
-
-    uint64_t num = last_cycle;
-
-    while (num != 0) {
-        start_text++;
-        num /= 10;
+        char first[24], last[24];
+        uint64_t first_length = snprintf(first, sizeof(first), "v %lu", win_data->first_cycle);
+        uint64_t last_length = snprintf(last, sizeof(last), "%lu", win_data->first_cycle + cycles);
+        enable_colors_win(app_data, win_data, COLOR_TEXT_BOLD);
+        mvwaddnstr(win_data->win, 0, left, first, win_data->width - 1 - left);
+        if (cycles > 0 && right >= left + first_length) {
+            mvwaddch(win_data->win, 0, right, 'v');
+            if (right - (left + first_length) >= last_length + 1)
+                mvwprintw(win_data->win, 0, right - last_length - 1, "%s ", last);
+            else if (win_data->width - right >= last_length + 3)
+                mvwprintw(win_data->win, 0, right + 1, " %s", last);
+        }
+        disable_colors_win(app_data, win_data, COLOR_TEXT_BOLD);
     }
-
-    mvwprintw(win_data->win, 0, win_data->width - start_text - 1, "%lu v", last_cycle);
-
-    disable_colors_win(app_data, win_data, COLOR_TEXT_BOLD);
 
     wnoutrefresh(win_data->win);
 }
