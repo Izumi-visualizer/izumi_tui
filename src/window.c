@@ -46,41 +46,32 @@ void get_window_data(WindowData *win_data, ApplicationData *app_data) {
     if (win_data->y >= screen_height) win_data->y = screen_height - 1;
 }
 
-void new_window(ApplicationData *app_data) {
-    WindowData *win_data = malloc(sizeof(WindowData));
-    win_data->index = app_data->windows_qtty;
+bool new_window(ApplicationData *app_data) {
+    WindowData *win = malloc(sizeof(*win));
+    if (win == NULL) return false;
+    *win = (WindowData){.index = app_data->windows_qtty,
+                        .last_search.data_kind = PC};
+    win->tables_array = malloc(sizeof(*win->tables_array));
+    if (win->tables_array == NULL) {
+        free(win);
+        return false;
+    }
+    *win->tables_array = (InstructionTableArray){0};
 
-    app_data->windows_qtty++;
-    app_data->windows = realloc(app_data->windows, app_data->windows_qtty * sizeof(WindowData *));
-    app_data->windows[app_data->windows_qtty - 1] = win_data;
-
-    get_window_data(win_data, app_data);
-
-    win_data->win = newwin(win_data->height, win_data->width, win_data->y, win_data->x);
-
-    win_data->filename = NULL;
-    win_data->trace_watch = (TraceWatch){0};
-    win_data->attached_watches = NULL;
-    win_data->reload_pending = false;
-    win_data->first_instruction = 0;
-    win_data->first_subrow = 0;
-    win_data->first_cycle = 0;
-
-    win_data->tables_array = malloc(sizeof(InstructionTableArray));
-    win_data->tables_array->qtty_tables = 0;
-    win_data->tables_array->avail_tables = 0;
-    win_data->tables_array->tables = NULL;
-
-    win_data->last_search.pattern = NULL;
-    win_data->last_search.data_kind = PC;
-
-    win_data->timelines_amount = 0;
-    win_data->timelines = NULL;
-
-    win_data->lane_sources_amount = 0;
-    win_data->lane_sources = NULL;
-
-    app_data->window_focused = app_data->windows_qtty - 1;
+    ++app_data->windows_qtty;
+    get_window_data(win, app_data);
+    --app_data->windows_qtty;
+    win->win = newwin(win->height, win->width, win->y, win->x);
+    WindowData **windows = win->win == NULL ? NULL :
+        realloc(app_data->windows, (app_data->windows_qtty + 1) * sizeof(*windows));
+    if (windows == NULL) {
+        close_window(win);
+        return false;
+    }
+    app_data->windows = windows;
+    app_data->window_focused = app_data->windows_qtty++;
+    windows[app_data->window_focused] = win;
+    return true;
 }
 
 void close_window(WindowData *win_data) {
@@ -107,7 +98,9 @@ void close_window(WindowData *win_data) {
 
     clear_lane_sources(win_data);
     free(win_data->trace_watch.path);
-    free(win_data->timelines);
+    for (size_t i = 0; i < win_data->marker_count; ++i)
+        free(win_data->markers[i].name);
+    free(win_data->markers);
 
     free(win_data);
     win_data = NULL;
@@ -122,6 +115,8 @@ void close_application(ApplicationData *app_data) {
 }
 
 void close_all_panels(ApplicationData *app_data) {
+    // Closed panels may still occupy lines the background has not modified.
+    if (app_data->windows_qtty != 0 && stdscr != NULL) touchwin(stdscr);
     for (uint64_t i = 0; i < app_data->windows_qtty; i++) {
         if (app_data->windows[i] != NULL) {
             close_window(app_data->windows[i]);
@@ -570,7 +565,7 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
     mvwin(win_data->win, win_data->y, win_data->x);
 
     uint64_t shown_timelines = win_data->height > 3 ? win_data->height-3 : 0;
-    if (shown_timelines > win_data->timelines_amount) shown_timelines = win_data->timelines_amount;
+    if (shown_timelines > win_data->marker_count) shown_timelines = win_data->marker_count;
 
     uint64_t previous_first_cycle = win_data->first_cycle;
     win_data->first_cycle = UINT64_MAX;
@@ -660,9 +655,20 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
     uint64_t init_line_timelines = win_data->height - 1 - shown_timelines;
 
     for (uint64_t i = 0; i < shown_timelines; ++i) {
-        uint64_t cycle_timeline = win_data->timelines[i];
+        const Marker *marker = &win_data->markers[i];
+        uint64_t cycle_timeline = marker->cycle;
 
-        mvwprintw(win_data->win, init_line_timelines + i, 1, _("Marker %lu at cycle %lu"), i, cycle_timeline);
+        char label[128];
+        snprintf(label, sizeof(label), _("Marker %lu at cycle %lu"), i, cycle_timeline);
+        mvwaddstr(win_data->win, init_line_timelines + i, 1, label);
+        size_t label_end = 1 + text_chars(label);
+        uint64_t label_limit = app_data->config.bar_offset < win_data->width - 1 ?
+            app_data->config.bar_offset : win_data->width - 1;
+        if (marker->name != NULL && label_end + 2 < label_limit) {
+            mvwaddstr(win_data->win, init_line_timelines + i, label_end, ": ");
+            print_truncated(win_data->win, init_line_timelines + i, label_end + 2,
+                            marker->name, label_limit - label_end - 2);
+        }
 
         if (app_data->config.bar_offset + 1 < win_data->width &&
             app_data->config.stage_width > 0 && app_data->config.stage_width < UINT64_MAX &&

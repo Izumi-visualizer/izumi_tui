@@ -61,7 +61,10 @@ int main(int argc, char *argv[]) {
 
     if (argc > 1) {
         for (int i = 1; i < argc; ++i) {
-            new_window(&app_data);
+            if (!new_window(&app_data)) {
+                app_data.error = ERROR_ON_EXE;
+                break;
+            }
 
             char *path = realpath(argv[i], NULL);
 

@@ -89,6 +89,8 @@ static void command_errors_and_settings(void) {
     ApplicationData app = {0};
     CHECK(command(&app, "") == ERROR_EMPTY_COMMAND);
     CHECK(command(&app, "missing") == ERORR_WRONG_COMMAND);
+    CHECK(command(&app, "open \"unfinished") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "open \"no\"space") == ERROR_WRONG_ARGS);
     const char *fixed[] = {"open", "o", "attach", "findpc", "findinst", "rmtime", "mvtime"};
     for (unsigned i = 0; i < 7; ++i)
         CHECK(command(&app, fixed[i]) == ERROR_WRONG_AMOUNT_ARGS);
@@ -123,18 +125,19 @@ static void timeline_commands(void) {
     WindowData *windows[] = {&win};
     ApplicationData app = {.windows = windows, .windows_qtty = 1};
     CHECK(command(&app, "createmarker") == NO_ERROR);
-    CHECK(command(&app, "cmark 30") == NO_ERROR);
+    CHECK(command(&app, "cmark 30 \"before stall\"") == NO_ERROR);
     CHECK(command(&app, "createtimeline 70") == NO_ERROR);
-    CHECK(win.timelines_amount == 3 && win.timelines[0] == 30 && win.timelines[2] == 100);
-    CHECK(command(&app, "movemarker 0 200") == NO_ERROR && win.timelines[2] == 200);
+    CHECK(win.marker_count == 3 && win.markers[0].cycle == 30 && win.markers[2].cycle == 100);
+    CHECK(command(&app, "movemarker 0 200") == NO_ERROR && win.markers[2].cycle == 200);
+    CHECK(strcmp(win.markers[2].name, "before stall") == 0);
     CHECK(command(&app, "removemarker 1") == NO_ERROR);
-    CHECK(win.timelines_amount == 2 && win.timelines[0] == 70 && win.timelines[1] == 200);
+    CHECK(win.marker_count == 2 && win.markers[0].cycle == 70 && win.markers[1].cycle == 200);
     CHECK(command(&app, "mvmark 0 70") == NO_ERROR);
-    CHECK(command(&app, "removetimeline 0") == NO_ERROR && win.timelines[0] == 200);
-    CHECK(command(&app, "rmmark 0") == NO_ERROR && win.timelines_amount == 0);
+    CHECK(command(&app, "removetimeline 0") == NO_ERROR && win.markers[0].cycle == 200);
+    CHECK(command(&app, "rmmark 0") == NO_ERROR && win.marker_count == 0);
     CHECK(command(&app, "rmtime 0") == ERROR_IDX_BIGGER);
     CHECK(command(&app, "ctime bad") == ERROR_WRONG_ARGS);
-    CHECK(command(&app, "ctime 1 2") == ERROR_WRONG_AMOUNT_ARGS);
+    CHECK(command(&app, "ctime 1 2 3") == ERROR_WRONG_AMOUNT_ARGS);
     CHECK(command(&app, "mvtime 0 1") == ERROR_IDX_BIGGER);
     CHECK(command(&app, "movetimeline 0 1") == ERROR_IDX_BIGGER);
     free(app.command);
@@ -143,7 +146,7 @@ static void timeline_commands(void) {
     char *suffix = compute_autocomplete_suggestion(&app);
     CHECK(suffix != NULL && strcmp(suffix, "arker") == 0);
     free(suffix);
-    free(win.timelines);
+    free(win.markers);
     free(app.command);
 }
 

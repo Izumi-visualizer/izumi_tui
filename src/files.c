@@ -77,6 +77,7 @@ FileData check_file(const char *path) {
 char *file_basename(const char *path) {
     // basename() may modify the input string, so we need to make a copy
     char *scratchpad_path = strdup(path);
+    if (scratchpad_path == NULL) return NULL;
     char *filename_basename = basename(scratchpad_path);
     char *filename = strdup(filename_basename);
     free(scratchpad_path);

@@ -95,10 +95,10 @@ static void randomized_timelines(void) {
         }
         CHECK(command(&app, text) == NO_ERROR);
         qsort(expected, count, sizeof(*expected), compare_u64);
-        CHECK(win.timelines_amount == count);
-        CHECK(count == 0 || memcmp(win.timelines, expected, count * sizeof(*expected)) == 0);
+        CHECK(win.marker_count == count);
+        for (size_t j = 0; j < count; ++j) CHECK(win.markers[j].cycle == expected[j]);
     }
-    free(win.timelines);
+    free(win.markers);
     free(app.command);
 }
 

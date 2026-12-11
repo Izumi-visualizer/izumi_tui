@@ -4,6 +4,7 @@ izumi_core_sources = \
     configure.c \
     files.c \
     interact.c \
+    session.c \
     window.c \
 		utils.c
 

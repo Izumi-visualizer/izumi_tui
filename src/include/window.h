@@ -98,6 +98,11 @@ struct SearchData_s {
 
 typedef struct SearchData_s SearchData;
 
+typedef struct {
+    uint64_t cycle;
+    char *name;
+} Marker;
+
 struct WindowData_s {
     uint64_t x;
     uint64_t y;
@@ -120,8 +125,8 @@ struct WindowData_s {
 
     SearchData last_search; // used for next appearance of searched element
     
-    uint64_t timelines_amount;
-    uint64_t *timelines;
+    size_t marker_count;
+    Marker *markers;
 
     // Names for traces attached with :attach. Source 0 is the primary file.
     uint64_t lane_sources_amount;
@@ -153,7 +158,7 @@ struct ApplicationData_s {
 
 typedef struct ApplicationData_s ApplicationData;
 
-void new_window(ApplicationData *app_data);
+bool new_window(ApplicationData *app_data);
 
 void init_application(ApplicationData *app_data);
 

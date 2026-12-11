@@ -163,6 +163,8 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:o (path)`    | Open a file on the current panel |
 | `:attach (path)` | Merge another trace's lanes into the focused open panel |
 | `:at (path)` | Merge another trace's lanes into the focused open panel |
+| `:savesession <path>` | Save the current debug session |
+| `:opensession <path>` | Restore a saved debug session |
 | `:findpc 0x(address)` | Search and go to the first appearance of the address |
 | `:findinst (instruction)` | Search and go to the first appearance of the instruction |
 | `:next` | Next appearance of the last search |
@@ -184,7 +186,7 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:set color (element) (foreground color) (background color) <bold>` | Set color of the element (not persistent) |
 | `:panelsync` | Sync movement of all the panels |
 | `:paneldesync` | Desync movement of all the panels |
-| `:createmarker [cycle]` / `:cmark [cycle]` | Mark the given cycle, or the first visible cycle by default |
+| `:createmarker [cycle [name]]` / `:cmark [cycle [name]]` | Mark a cycle, optionally with a name. Defaults to the first visible cycle. |
 | `:removemarker (index)` / `:rmmark (index)` | Remove a marker by its displayed index |
 | `:movemarker (index) (cycle)` / `:mvmark (index) (cycle)` | Move a marker to another cycle |
 | `:markerdelta (index) (index)` | Show the absolute cycle difference between two markers in the focused panel |
@@ -265,6 +267,20 @@ startup.
 | `KEY_UP` | Move up |
 | `J` / `K` | Scroll down/up by one screen row, including within a tall instruction |
 | `PageDown` / `PageUp` | Scroll down/up by a page of screen rows |
+
+### Saved debug sessions
+
+Use `:createmarker 140 "stall start"` to label a cycle, then
+`:savesession "debug session.izumi"` to save your panels, open traces,
+attachments, positions, and markers. The session also keeps the focused panel,
+panel sync, and empty-row display setting.
+
+`:opensession "debug session.izumi"` replaces the current panels after all
+referenced traces load successfully. If a file is missing or unreadable, your
+current panels stay open. The session references the traces by paths relative
+to the session file; it does not copy their contents. Move or share the session
+and traces together, keeping their relative layout. Saving again replaces the
+session file atomically.
 
 ### Multiple lanes
 

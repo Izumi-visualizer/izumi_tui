@@ -98,6 +98,19 @@ def main():
             os.write(master, b"y")
             drain_until(b"updated-lane")
 
+            snapshots = Path(temp) / "snapshots"
+            snapshots.mkdir()
+            session = os.fsencode(snapshots / "debug session")
+            other = Path(temp) / "other.log"
+            other.write_text(trace_text("different-view"))
+            os.write(master, b':createmarker 0 "entry"\n:savesession "' + session +
+                     b'"\n:open ' + os.fsencode(other) + b'\n')
+            drain_until(b"different-view")
+            os.write(master, b':opensession "' + session + b'"\n')
+            drain_until(b"updated-lane")
+            check(b"../trace.log" in Path(os.fsdecode(session)).read_bytes(),
+                  "session did not save a path relative to its own directory")
+
             attached.write_text("Kanata\t0004\n!")
             drain_until(b"Reload? [y/N]")
             os.write(master, b"y")
@@ -127,7 +140,7 @@ def main():
                 process.kill()
             process.wait(timeout=5)
             os.close(master)
-    print("PASS: CLI help/version and PTY startup/resize/reload/quit")
+    print("PASS: CLI help/version and PTY startup/resize/reload/session/quit")
 
 
 if __name__ == "__main__":

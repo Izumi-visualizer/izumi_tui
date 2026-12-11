@@ -343,6 +343,94 @@ static void marker_delta(void) {
     cleanup_app(&app);
 }
 
+static void saved_sessions(void) {
+    char tmp[] = "izumi-session-test-XXXXXX";
+    CHECK(mkdtemp(tmp) != NULL);
+    char primary[128], attached[128], session[128], subdir[128], text[350];
+    snprintf(subdir, sizeof(subdir), "%s/workspace", tmp);
+    CHECK(mkdir(subdir, 0700) == 0);
+    snprintf(primary, sizeof(primary), "%s/workspace/core trace", tmp);
+    snprintf(attached, sizeof(attached), "%s/workspace/attached trace", tmp);
+    snprintf(session, sizeof(session), "%s/workspace/view session", tmp);
+    char *source = trace_file("Kanata\t0004\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\nS\t0\t0\tFetch\nC\t2\nR\t0\t0\t0\n");
+    char *lane = trace_file("Kanata\t0004\nI\t0\t0\t0\nS\t0\t1\tstall\nC\t2\nR\t0\t0\t0\n");
+    CHECK(rename(source, primary) == 0 && rename(lane, attached) == 0);
+    free(source);
+    free(lane);
+
+    ApplicationData app = {.config = {.bar_offset = 40, .stage_width = 3,
+                                       .show_empty_rows = false}};
+    snprintf(text, sizeof(text), "open \"%s\"", primary);
+    CHECK(command(&app, text) == NO_ERROR);
+    snprintf(text, sizeof(text), "attach \"%s\"", attached);
+    CHECK(command(&app, text) == NO_ERROR);
+    CHECK(command(&app, "createmarker 0 \"stall start\"") == NO_ERROR);
+    CHECK(command(&app, "createmarker 20") == NO_ERROR);
+    CHECK(command(&app, "newpanel") == NO_ERROR);
+    CHECK(command(&app, "panelcmd k") == NO_ERROR);
+    CHECK(command(&app, "panelsync") == NO_ERROR);
+    app.windows[0]->first_subrow = 1;
+    app.windows[1]->first_instruction = 23;
+    app.windows[1]->first_cycle = UINT64_MAX;
+    snprintf(text, sizeof(text), "savesession \"%s\"", primary);
+    CHECK(command(&app, text) == ERROR_ON_EXE);
+    snprintf(text, sizeof(text), "savesession \"%s\"", session);
+    CHECK(command(&app, text) == NO_ERROR);
+
+    char moved[128];
+    snprintf(moved, sizeof(moved), "%s/moved", tmp);
+    CHECK(rename(subdir, moved) == 0);
+    snprintf(attached, sizeof(attached), "%s/moved/attached trace", tmp);
+    snprintf(session, sizeof(session), "%s/moved/view session", tmp);
+    snprintf(primary, sizeof(primary), "%s/moved/core trace", tmp);
+    snprintf(text, sizeof(text), "opensession \"%s\"", session);
+    char missing[128];
+    snprintf(missing, sizeof(missing), "%s/moved/hidden", tmp);
+    CHECK(rename(attached, missing) == 0);
+    WindowData *original = app.windows[0];
+    CHECK(command(&app, text) == ERROR_ON_EXE && app.windows[0] == original);
+    FILE *invalid = fopen(attached, "w");
+    CHECK(invalid != NULL && fputs("Kanata\t0004\n!\nI invalid\n", invalid) >= 0);
+    CHECK(fclose(invalid) == 0);
+    CHECK(command(&app, text) == ERROR_ON_EXE && app.windows[0] == original);
+    CHECK(rename(missing, attached) == 0);
+    CHECK(command(&app, "closeallpanels") == NO_ERROR);
+    app.config.show_empty_rows = true;
+    app.windows_synced = false;
+    CHECK(command(&app, text) == NO_ERROR);
+    CHECK(app.windows_qtty == 2 && app.window_focused == 0 && app.windows_synced);
+    CHECK(!app.config.show_empty_rows);
+    WindowData *win = app.windows[0];
+    CHECK(win->first_subrow == 1 && app.windows[1]->first_instruction == 23);
+    CHECK(app.windows[1]->first_cycle == UINT64_MAX && app.windows[1]->filename == NULL);
+    CHECK(strcmp(win->filename, "core trace") == 0 && win->lane_sources_amount == 1);
+    CHECK(strcmp(win->lane_sources[0], "attached trace") == 0);
+    Instruction *inst = get_instruction(win->tables_array, 0);
+    CHECK(inst->qtty_stages == 2 && inst->stages[1].source == 1);
+    CHECK(win->marker_count == 2 && strcmp(win->markers[0].name, "stall start") == 0);
+    CHECK(win->markers[1].cycle == 20 && win->markers[1].name == NULL);
+    render(&app);
+    CHECK(mvwinnstr(win->win, win->height - 3, 1, text, 39) != ERR);
+    CHECK(strstr(text, "stall start") != NULL);
+
+    FILE *extra = fopen(session, "a");
+    CHECK(extra != NULL && fputs("junk", extra) >= 0 && fclose(extra) == 0);
+    snprintf(text, sizeof(text), "opensession \"%s\"", session);
+    CHECK(command(&app, text) == ERROR_ON_EXE && app.windows[0] == win);
+
+    ApplicationData empty = {0};
+    snprintf(text, sizeof(text), "savesession \"%s\"", session);
+    CHECK(command(&empty, text) == NO_ERROR);
+    snprintf(text, sizeof(text), "opensession \"%s\"", session);
+    CHECK(command(&app, text) == NO_ERROR && app.windows_qtty == 0);
+    render(&app);
+    CHECK((mvwinch(newscr, 0, 1) & A_CHARTEXT) == ' ');
+    cleanup_app(&empty);
+    cleanup_app(&app);
+    CHECK(unlink(primary) == 0 && unlink(attached) == 0 && unlink(session) == 0);
+    CHECK(rmdir(moved) == 0 && rmdir(tmp) == 0);
+}
+
 static void reload_dialog_on_small_terminals(void) {
     ApplicationData app = {.config = {.watch_files = true}, .error = NO_ERROR};
     new_window(&app);
@@ -431,6 +519,7 @@ int main(void) {
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
     RUN(marker_delta);
+    RUN(saved_sessions);
     RUN(reload_dialog_on_small_terminals);
     endwin();
     delscreen(screen);

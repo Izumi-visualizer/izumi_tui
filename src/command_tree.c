@@ -22,44 +22,37 @@
 #include "commands.h"
 #include "error.h"
 
-int command_arg_count(const char * command) {
-    int argc = 0;
-    bool on_whitespace = true; // This allows us to ignore leading whitespace
-
-    for (int i = 0; command[i] != '\0'; ++i) {
-        bool on_whitespace_before = on_whitespace;
-        on_whitespace = isspace((unsigned char)command[i]);
-
-        // This handles repeated whitespace
-        if (on_whitespace && !on_whitespace_before) ++argc;
+/* Scan once to count/validate, then again to remove quotes in place. */
+static int scan_command(const char *input, char *output, char *argv[]) {
+    int words = 0;
+    while (isspace((unsigned char)*input)) ++input;
+    while (*input != '\0') {
+        char quote = (*input == '"' || *input == '\'') ? *input++ : '\0';
+        if (argv != NULL) argv[words] = output;
+        while (*input != '\0' && (quote ? *input != quote : !isspace((unsigned char)*input))) {
+            if (quote == '"' && *input == '\\' && (input[1] == '"' || input[1] == '\\'))
+                ++input;
+            if (output != NULL) *output++ = *input;
+            ++input;
+        }
+        if (quote) {
+            if (*input != quote) return -2;
+            ++input;
+            if (*input != '\0' && !isspace((unsigned char)*input)) return -2;
+        }
+        while (isspace((unsigned char)*input)) ++input;
+        if (output != NULL) *output++ = '\0';
+        ++words;
     }
-
-    // This handles trailing whitespace
-    if (on_whitespace) --argc;
-
-    return argc;
+    return words - 1;
 }
 
-void split_command_arguments(char * command, int argc, char * argv[]) {
-    char * command_iter = command;
+int command_arg_count(const char *command) {
+    return scan_command(command, NULL, NULL);
+}
 
-    for (int i = 0; i < argc+1; ++i) {
-        // Skip leading whitespace
-        while (isspace((unsigned char)*command_iter)) ++command_iter;
-
-        // Save the command or argument start
-        argv[i] = command_iter;
-
-        // Skip to trailing whitespace or string end
-        while (*command_iter != '\0' && !isspace((unsigned char)*command_iter)) ++command_iter;
-
-        // Replace the whitespace with a null character to split the string
-        *command_iter = '\0';
-
-        // Skip the inserted null character. If this was the last null character
-        // the pointer will be dangling, but argc will protect us from reading it.
-        ++command_iter;
-    }
+void split_command_arguments(char *command, int argc, char *argv[]) {
+    if (argc >= 0) scan_command(command, command, argv);
 }
 
 ErrorKind traverse_command_tree(ApplicationData *app_data, const Command commands[], size_t commands_length, const char * command_name, int argc, const char * argv[]) {
@@ -95,6 +88,7 @@ ErrorKind run_command(ApplicationData *app_data) {
 
     int argc = command_arg_count(command);
     if (argc == -1) return ERROR_EMPTY_COMMAND; // Empty command
+    if (argc < 0) return ERROR_WRONG_ARGS;
 
     char * argv[argc+1]; // Contains the command, we later get rid of it
     split_command_arguments(command, argc, argv);

@@ -42,8 +42,7 @@ extern const Command COMMANDS[];
 extern const Command PANEL_COMMANDS[];
 
 ErrorKind newpanel_cb(ApplicationData *app_data) {
-    new_window(app_data);
-    return NO_ERROR;
+    return new_window(app_data) ? NO_ERROR : ERROR_ON_EXE;
 }
 
 ErrorKind closepanel_cb(ApplicationData *app_data, const int argc, const char * argv[]) {
@@ -73,9 +72,7 @@ ErrorKind closeallpanels_cb(ApplicationData *app_data) {
 ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     const char *file_name = argv[0];
 
-    if (app_data->windows == NULL) {
-        new_window(app_data);
-    }
+    if (app_data->windows == NULL && !new_window(app_data)) return ERROR_ON_EXE;
 
     char *expanded = expand_path(file_name);
     if (expanded == NULL) return ERROR_FILE_NOT_EXISTS;
@@ -350,8 +347,7 @@ ErrorKind quit_cb(ApplicationData *app_data) {
 }
 
 ErrorKind createmarker_cb(ApplicationData *app_data, const int argc, const char *argv[]) {
-    // createmarker [cycle]
-    if (argc > 1) return ERROR_WRONG_AMOUNT_ARGS;
+    if (argc > 2) return ERROR_WRONG_AMOUNT_ARGS;
 
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
 
@@ -359,26 +355,23 @@ ErrorKind createmarker_cb(ApplicationData *app_data, const int argc, const char 
 
     uint64_t cycle = win_data->first_cycle;
 
-    if (argc == 1) {
-        if (!parse_u64(argv[0], &cycle)) return ERROR_WRONG_ARGS;
+    if (argc > 0 && !parse_u64(argv[0], &cycle)) return ERROR_WRONG_ARGS;
+    if (argc == 2 && (*argv[1] == '\0' || strpbrk(argv[1], "\r\n\t") != NULL))
+        return ERROR_WRONG_ARGS;
+    char *name = argc == 2 ? strdup(argv[1]) : NULL;
+    if (argc == 2 && name == NULL) return ERROR_ON_EXE;
+    Marker *markers = realloc(win_data->markers, (win_data->marker_count + 1) * sizeof(*markers));
+    if (markers == NULL) {
+        free(name);
+        return ERROR_ON_EXE;
     }
-
-    win_data->timelines_amount++;
-    win_data->timelines = realloc(win_data->timelines, win_data->timelines_amount*sizeof(uint64_t));
-
-    win_data->timelines[win_data->timelines_amount - 1] = cycle;
-
-    // Order timelines
-    for (uint64_t i = 0; i < win_data->timelines_amount - 1; i++) {
-        for (uint64_t j = 0; j < win_data->timelines_amount - 1 - i; j++) {
-            if (win_data->timelines[j] > win_data->timelines[j + 1]) {
-                uint64_t temp = win_data->timelines[j];
-                win_data->timelines[j] = win_data->timelines[j + 1];
-                win_data->timelines[j + 1] = temp;
-            }
-        }
+    win_data->markers = markers;
+    size_t index = win_data->marker_count++;
+    while (index > 0 && markers[index - 1].cycle > cycle) {
+        markers[index] = markers[index - 1];
+        --index;
     }
-
+    markers[index] = (Marker){cycle, name};
     return NO_ERROR;
 }
 
@@ -390,21 +383,11 @@ ErrorKind removemarker_cb(ApplicationData *app_data, const char *argv[]) {
     uint64_t timeline_idx;
     if (!parse_u64(argv[0], &timeline_idx)) return ERROR_WRONG_ARGS;
 
-    if ((timeline_idx > win_data->timelines_amount - 1) || (win_data->timelines_amount == 0)) return ERROR_IDX_BIGGER;
-
-    uint64_t *new_timelines = malloc((win_data->timelines_amount - 1)*sizeof(uint64_t));
-
-    for (uint64_t i = 0; i < timeline_idx; i++) {
-        new_timelines[i] = win_data->timelines[i];
-    }
-
-    for (uint64_t i = timeline_idx + 1; i < win_data->timelines_amount; i++) {
-        new_timelines[i-1] = win_data->timelines[i];
-    }
-    win_data->timelines_amount--;
-
-    free(win_data->timelines);
-    win_data->timelines = new_timelines;
+    if (timeline_idx >= win_data->marker_count) return ERROR_IDX_BIGGER;
+    Marker *marker = &win_data->markers[timeline_idx];
+    free(marker->name);
+    --win_data->marker_count;
+    memmove(marker, marker + 1, (win_data->marker_count - timeline_idx) * sizeof(*marker));
 
     return NO_ERROR;
 }
@@ -417,23 +400,24 @@ ErrorKind movemarker_cb(ApplicationData *app_data, const char *argv[]) {
     uint64_t timeline_idx;
     if (!parse_u64(argv[0], &timeline_idx)) return ERROR_WRONG_ARGS;
 
-    if ((timeline_idx > win_data->timelines_amount - 1) || (win_data->timelines_amount == 0)) return ERROR_IDX_BIGGER;
+    if (timeline_idx >= win_data->marker_count) return ERROR_IDX_BIGGER;
 
     uint64_t new_cycle;
     if (!parse_u64(argv[1], &new_cycle)) return ERROR_WRONG_ARGS;
 
-    win_data->timelines[timeline_idx] = new_cycle;
-    
-    // Order timelines
-    for (uint64_t i = 0; i < win_data->timelines_amount - 1; i++) {
-        for (uint64_t j = 0; j < win_data->timelines_amount - 1 - i; j++) {
-            if (win_data->timelines[j] > win_data->timelines[j + 1]) {
-                uint64_t temp = win_data->timelines[j];
-                win_data->timelines[j] = win_data->timelines[j + 1];
-                win_data->timelines[j + 1] = temp;
-            }
-        }
+    Marker *markers = win_data->markers;
+    size_t index = timeline_idx;
+    Marker marker = markers[index];
+    marker.cycle = new_cycle;
+    while (index > 0 && markers[index - 1].cycle > new_cycle) {
+        markers[index] = markers[index - 1];
+        --index;
     }
+    while (index + 1 < win_data->marker_count && markers[index + 1].cycle < new_cycle) {
+        markers[index] = markers[index + 1];
+        ++index;
+    }
+    markers[index] = marker;
 
     return NO_ERROR;
 }
@@ -444,9 +428,9 @@ ErrorKind markerdelta_cb(ApplicationData *app_data, const char *argv[]) {
 
     uint64_t a, b;
     if (!parse_u64(argv[0], &a) || !parse_u64(argv[1], &b)) return ERROR_WRONG_ARGS;
-    if (a >= win->timelines_amount || b >= win->timelines_amount) return ERROR_IDX_BIGGER;
+    if (a >= win->marker_count || b >= win->marker_count) return ERROR_IDX_BIGGER;
 
-    uint64_t first = win->timelines[a], second = win->timelines[b];
+    uint64_t first = win->markers[a].cycle, second = win->markers[b].cycle;
     app_data->marker_delta = first < second ? second - first : first - second;
     app_data->show_marker_delta = true;
     return NO_ERROR;
@@ -658,7 +642,8 @@ char *compute_autocomplete_suggestion(ApplicationData *app_data) {
 
     // Handle open (filesystem completion) when command is "open" (or alias "o") and idx==1
     if ((strcmp(command_name, "open") == 0 || strcmp(command_name, "o") == 0 ||
-         strcmp(command_name, "attach") == 0 || strcmp(command_name, "at") == 0) &&
+         strcmp(command_name, "attach") == 0 || strcmp(command_name, "at") == 0 ||
+         strcmp(command_name, "opensession") == 0 || strcmp(command_name, "savesession") == 0) &&
         idx == 1) {
         // token may be empty
         result = complete_filesystem(partial);
