@@ -22,6 +22,64 @@ static void cleanup_app(ApplicationData *app) {
     close_all_panels(app);
     free(app->command);
     app->command = NULL;
+    free_command_history(&app->history);
+}
+
+static void type_command(ApplicationData *app, const char *text) {
+    parse_input(app, ':');
+    for (const char *ch = text; *ch != '\0'; ++ch) parse_input(app, *ch);
+}
+
+static void command_history(void) {
+    ApplicationData app = {0};
+    type_command(&app, "");
+    parse_input(&app, KEY_UP);
+    parse_input(&app, KEY_DOWN);
+    parse_input(&app, '\n');
+    type_command(&app, "  ");
+    parse_input(&app, '\n');
+    CHECK(app.history.count == 0);
+
+    type_command(&app, "set stage_width 2");
+    parse_input(&app, '\n');
+    type_command(&app, "set stage_width 3");
+    parse_input(&app, '\n');
+    type_command(&app, "set stage_width 3");
+    parse_input(&app, '\n');
+    CHECK(app.history.count == 2 && app.config.stage_width == 3);
+
+    type_command(&app, "draft");
+    parse_input(&app, KEY_UP);
+    CHECK(strcmp(app.command, "set stage_width 3") == 0);
+    parse_input(&app, KEY_UP);
+    parse_input(&app, KEY_UP);
+    CHECK(strcmp(app.command, "set stage_width 2") == 0);
+    parse_input(&app, KEY_BACKSPACE);
+    parse_input(&app, '9');
+    parse_input(&app, KEY_DOWN);
+    CHECK(strcmp(app.command, "set stage_width 3") == 0);
+    parse_input(&app, KEY_DOWN);
+    parse_input(&app, KEY_DOWN);
+    CHECK(strcmp(app.command, "draft") == 0);
+    parse_input(&app, KEY_UP);
+    parse_input(&app, KEY_UP);
+    CHECK(strcmp(app.command, "set stage_width 2") == 0);
+    parse_input(&app, KEY_ENTER);
+    CHECK(app.config.stage_width == 2 && app.history.count == 3);
+
+    type_command(&app, "cancelled");
+    parse_input(&app, KEY_UP);
+    parse_input(&app, 27);
+    CHECK(app.mode == NORMAL && app.history.count == 3 && app.history.draft == NULL);
+    for (unsigned i = 0; i <= COMMAND_HISTORY_LIMIT; ++i) {
+        char text[32];
+        snprintf(text, sizeof(text), "set stage_width %u", i);
+        type_command(&app, text);
+        parse_input(&app, '\n');
+    }
+    CHECK(app.history.count == COMMAND_HISTORY_LIMIT);
+    CHECK(strcmp(app.history.entries[0], "set stage_width 1") == 0);
+    cleanup_app(&app);
 }
 
 static void panel_lifecycle(void) {
@@ -374,6 +432,8 @@ static void saved_sessions(void) {
     app.windows[1]->first_cycle = UINT64_MAX;
     snprintf(text, sizeof(text), "savesession \"%s\"", primary);
     CHECK(command(&app, text) == ERROR_ON_EXE);
+    snprintf(text, sizeof(text), "savesession \"%s\"", attached);
+    CHECK(command(&app, text) == ERROR_ON_EXE);
     snprintf(text, sizeof(text), "savesession \"%s\"", session);
     CHECK(command(&app, text) == NO_ERROR);
 
@@ -416,6 +476,19 @@ static void saved_sessions(void) {
     FILE *extra = fopen(session, "a");
     CHECK(extra != NULL && fputs("junk", extra) >= 0 && fclose(extra) == 0);
     snprintf(text, sizeof(text), "opensession \"%s\"", session);
+    CHECK(command(&app, text) == ERROR_ON_EXE && app.windows[0] == win);
+
+    const char *malformed[] = {
+        "IZUMI-SESSION 1\n1 0 0 0\ninvalid\n",
+        "IZUMI-SESSION 1\n1 0 0 0\n0 0 0 0 0\n1\nx!\n0\n\n",
+        "IZUMI-SESSION 1\n1 0 0 0\n0 0 0 0 1\n0\n\n0\n\n2\n3\na\tb\n",
+    };
+    for (size_t i = 0; i < sizeof(malformed) / sizeof(*malformed); ++i) {
+        FILE *file = fopen(session, "w");
+        CHECK(file != NULL && fputs(malformed[i], file) >= 0 && fclose(file) == 0);
+        CHECK(command(&app, text) == ERROR_ON_EXE && app.windows[0] == win);
+    }
+    snprintf(text, sizeof(text), "opensession \"%s\"", moved);
     CHECK(command(&app, text) == ERROR_ON_EXE && app.windows[0] == win);
 
     ApplicationData empty = {0};
@@ -513,6 +586,7 @@ static void long_file_names(void) {
 int main(void) {
     begin_screen();
     RUN(panel_lifecycle);
+    RUN(command_history);
     RUN(navigation_and_input);
     RUN(searches_and_trace_commands);
     RUN(rendering_and_resize);

@@ -267,6 +267,11 @@ startup.
 | `KEY_UP` | Move up |
 | `J` / `K` | Scroll down/up by one screen row, including within a tall instruction |
 | `PageDown` / `PageUp` | Scroll down/up by a page of screen rows |
+| `↑` / `↓` in command mode | Browse earlier/later submitted commands |
+
+Press `:` and `↑` to recall a command. You can edit it before pressing Enter.
+Press `↓` past the newest entry to return to the draft you were typing. Izumi
+keeps up to 100 entries for the current run.
 
 ### Saved debug sessions
 

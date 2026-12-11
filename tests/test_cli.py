@@ -111,6 +111,16 @@ def main():
             check(b"../trace.log" in Path(os.fsdecode(session)).read_bytes(),
                   "session did not save a path relative to its own directory")
 
+            os.write(master, b":set show_empty_rows off\n")
+            drain_until(b"Empty rows: off")
+            os.write(master, b":set show_empty_rows on\n")
+            drain_until(b"Empty rows: on")
+            # With xterm application keypad mode enabled, Up is SS3 A.
+            os.write(master, b":\x1bOA\x1bOA\n")
+            drain_until(b"Empty rows: off")
+            os.write(master, b":set show_empty_rows on\n")
+            drain_until(b"Empty rows: on")
+
             attached.write_text("Kanata\t0004\n!")
             drain_until(b"Reload? [y/N]")
             os.write(master, b"y")
@@ -140,7 +150,7 @@ def main():
                 process.kill()
             process.wait(timeout=5)
             os.close(master)
-    print("PASS: CLI help/version and PTY startup/resize/reload/session/quit")
+    print("PASS: CLI help/version and PTY startup/resize/reload/session/history/quit")
 
 
 if __name__ == "__main__":

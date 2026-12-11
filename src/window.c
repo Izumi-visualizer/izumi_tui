@@ -109,6 +109,7 @@ void close_window(WindowData *win_data) {
 void close_application(ApplicationData *app_data) {
     close_all_panels(app_data);
     free(app_data->command);
+    free_command_history(&app_data->history);
 
     endwin();
     exit(0);
@@ -188,6 +189,7 @@ void init_application(ApplicationData *app_data) {
 
     app_data->mode = NORMAL;
     app_data->command = NULL;
+    app_data->history = (CommandHistory){0};
     app_data->number = 0;
     app_data->windows_synced = false;
 

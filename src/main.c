@@ -60,12 +60,7 @@ int main(int argc, char *argv[]) {
     init_application(&app_data);
 
     if (argc > 1) {
-        for (int i = 1; i < argc; ++i) {
-            if (!new_window(&app_data)) {
-                app_data.error = ERROR_ON_EXE;
-                break;
-            }
-
+        for (int i = 1; i < argc && new_window(&app_data); ++i) {
             char *path = realpath(argv[i], NULL);
 
             FileData file_data = check_file(path);

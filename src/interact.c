@@ -27,6 +27,51 @@
 #include "error.h"
 #include "autocomplete.h"
 
+static void reset_history_position(CommandHistory *history) {
+    free(history->draft);
+    history->draft = NULL;
+    history->position = history->count;
+}
+
+void free_command_history(CommandHistory *history) {
+    for (size_t i = 0; i < history->count; ++i) free(history->entries[i]);
+    history->count = 0;
+    reset_history_position(history);
+}
+
+static void remember_command(CommandHistory *history, const char *command) {
+    if (command[strspn(command, " \t\r\n\v\f")] == '\0' ||
+        (history->count != 0 && strcmp(history->entries[history->count - 1], command) == 0))
+        return;
+    char *entry = strdup(command);
+    if (entry == NULL) return;
+    if (history->count == COMMAND_HISTORY_LIMIT) {
+        free(history->entries[0]);
+        --history->count;
+        memmove(history->entries, history->entries + 1,
+                history->count * sizeof(*history->entries));
+    }
+    history->entries[history->count++] = entry;
+}
+
+static void browse_history(ApplicationData *app, bool older) {
+    CommandHistory *history = &app->history;
+    if (older ? history->position == 0 : history->position == history->count) return;
+    size_t position = older ? history->position - 1 : history->position + 1;
+    if (position == history->count) {
+        free(app->command);
+        app->command = history->draft;
+        history->draft = NULL;
+    } else {
+        char *entry = strdup(history->entries[position]);
+        if (entry == NULL) return;
+        if (history->position == history->count) history->draft = app->command;
+        else free(app->command);
+        app->command = entry;
+    }
+    history->position = position;
+}
+
 bool parse_input(ApplicationData *app_data, int ch) {
     // Terminal resized: nothing to do, the caller re-renders with the new size
     if (ch == KEY_RESIZE) return true;
@@ -124,12 +169,19 @@ bool parse_input(ApplicationData *app_data, int ch) {
         int len;
         switch (ch) {
             case 27: // Escape
+                reset_history_position(&app_data->history);
                 app_data->mode = NORMAL;
                 break;
             case '\n': // Enter
             case KEY_ENTER:
+                remember_command(&app_data->history, app_data->command);
+                reset_history_position(&app_data->history);
                 app_data->error = run_command(app_data);
                 app_data->mode = NORMAL;
+                break;
+            case KEY_UP:
+            case KEY_DOWN:
+                browse_history(app_data, ch == KEY_UP);
                 break;
             case KEY_BACKSPACE: // Backspace
             case 127:

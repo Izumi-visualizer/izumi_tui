@@ -56,9 +56,11 @@ static char *read_string(FILE *file) {
 }
 
 static char *join_path(const char *directory, const char *path) {
-    size_t size = strlen(directory) + strlen(path) + 2;
+    size_t length = strlen(directory);
+    const char *separator = length != 0 && directory[length - 1] == '/' ? "" : "/";
+    size_t size = length + strlen(separator) + strlen(path) + 1;
     char *full = malloc(size);
-    if (full != NULL) snprintf(full, size, "%s/%s", directory, path);
+    if (full != NULL) snprintf(full, size, "%s%s%s", directory, separator, path);
     return full;
 }
 
@@ -104,10 +106,13 @@ static bool write_source(FILE *file, const char *directory, const char *target,
     if (watch->path == NULL) return title == NULL && write_string(file, "") && write_string(file, "");
     // Keep symlinks used as source names so a workspace can move as a unit.
     char *absolute = absolute_path(watch->path);
-    char *relative = absolute != NULL && strcmp(absolute, target) != 0 ?
+    char *resolved = realpath(watch->path, NULL);
+    char *relative = absolute != NULL && strcmp(absolute, target) != 0 &&
+        (resolved == NULL || strcmp(resolved, target) != 0) ?
         relative_path(directory, absolute) : NULL;
     bool written = relative != NULL && write_string(file, relative) && write_string(file, title);
     free(relative);
+    free(resolved);
     free(absolute);
     return written;
 }

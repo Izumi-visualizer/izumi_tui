@@ -22,5 +22,6 @@
 #include <stdbool.h>
 
 bool parse_input(ApplicationData *appdata, int ch);
+void free_command_history(CommandHistory *history);
 
 #endif

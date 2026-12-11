@@ -6,11 +6,15 @@
 /* GNU ld wraps only application-object references. libc/ncurses/sanitizer
  * allocations remain untouched; failures are one-shot and opt-in. */
 static int malloc_after = -1, realloc_after = -1, strdup_after = -1;
-static int read_after = -1;
+static int read_after = -1, fdopen_after = -1, fputs_after = -1;
 void *__real_malloc(size_t);
 void *__real_realloc(void *, size_t);
 char *__real_strdup(const char *);
 ssize_t __real_read(int, void *, size_t);
+FILE *__real_fdopen(int, const char *);
+int __real_fputs(const char *, FILE *);
+ErrorKind savesession_cb(ApplicationData *, const char *[]);
+ErrorKind createmarker_cb(ApplicationData *, int, const char *[]);
 
 static bool fail_now(int *remaining) {
     if (*remaining < 0) return false;
@@ -31,6 +35,52 @@ ssize_t __wrap_read(int fd, void *buffer, size_t length) {
     if (!fail_now(&read_after)) return __real_read(fd, buffer, length);
     errno = EIO;
     return -1;
+}
+FILE *__wrap_fdopen(int fd, const char *mode) {
+    return fail_now(&fdopen_after) ? NULL : __real_fdopen(fd, mode);
+}
+int __wrap_fputs(const char *text, FILE *file) {
+    return fail_now(&fputs_after) ? EOF : __real_fputs(text, file);
+}
+
+static void session_and_window_failures(void) {
+    WindowData window = {0};
+    WindowData *windows[] = {&window};
+    ApplicationData app = {.windows = windows, .windows_qtty = 1};
+    const char *marker[] = {"1", "entry"};
+    strdup_after = 0;
+    CHECK(createmarker_cb(&app, 2, marker) == ERROR_ON_EXE);
+    realloc_after = 0;
+    CHECK(createmarker_cb(&app, 2, marker) == ERROR_ON_EXE);
+    CHECK(window.marker_count == 0 && window.markers == NULL);
+
+    char *target = trace_file("original\n");
+    const char *session[] = {target};
+    ApplicationData empty = {0};
+    strdup_after = 4; // Fail the copy after expansion and absolute path construction.
+    CHECK(savesession_cb(&empty, session) == ERROR_ON_EXE);
+    fdopen_after = 0;
+    CHECK(savesession_cb(&empty, session) == ERROR_ON_EXE);
+    fputs_after = 0;
+    CHECK(savesession_cb(&empty, session) == ERROR_ON_EXE);
+    FILE *file = fopen(target, "r");
+    char line[16];
+    CHECK(file != NULL && fgets(line, sizeof(line), file) != NULL);
+    CHECK(strcmp(line, "original\n") == 0 && fclose(file) == 0);
+    remove_trace(target);
+
+    FILE *input = tmpfile(), *output = tmpfile();
+    CHECK(input != NULL && output != NULL);
+    SCREEN *screen = newterm("xterm", output, input);
+    CHECK(screen != NULL);
+    malloc_after = 1;
+    CHECK(!new_window(&empty));
+    realloc_after = 0;
+    CHECK(!new_window(&empty));
+    CHECK(empty.windows == NULL && empty.windows_qtty == 0);
+    endwin();
+    delscreen(screen);
+    CHECK(fclose(output) == 0 && fclose(input) == 0);
 }
 
 static void snapshot_io_failure(void) {
@@ -87,5 +137,6 @@ int main(void) {
     RUN(config_allocation_failures);
     RUN(path_allocation_failures);
     RUN(snapshot_io_failure);
+    RUN(session_and_window_failures);
     return EXIT_SUCCESS;
 }

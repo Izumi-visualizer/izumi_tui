@@ -125,11 +125,12 @@ static void timeline_commands(void) {
     WindowData *windows[] = {&win};
     ApplicationData app = {.windows = windows, .windows_qtty = 1};
     CHECK(command(&app, "createmarker") == NO_ERROR);
-    CHECK(command(&app, "cmark 30 \"before stall\"") == NO_ERROR);
+    CHECK(command(&app, "cmark 30 \"before \\\"stall\\\"\"") == NO_ERROR);
+    CHECK(command(&app, "cmark 30 \"\"") == ERROR_WRONG_ARGS);
     CHECK(command(&app, "createtimeline 70") == NO_ERROR);
     CHECK(win.marker_count == 3 && win.markers[0].cycle == 30 && win.markers[2].cycle == 100);
     CHECK(command(&app, "movemarker 0 200") == NO_ERROR && win.markers[2].cycle == 200);
-    CHECK(strcmp(win.markers[2].name, "before stall") == 0);
+    CHECK(strcmp(win.markers[2].name, "before \"stall\"") == 0);
     CHECK(command(&app, "removemarker 1") == NO_ERROR);
     CHECK(win.marker_count == 2 && win.markers[0].cycle == 70 && win.markers[1].cycle == 200);
     CHECK(command(&app, "mvmark 0 70") == NO_ERROR);

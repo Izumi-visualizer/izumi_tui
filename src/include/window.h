@@ -135,6 +135,15 @@ struct WindowData_s {
 
 typedef struct WindowData_s WindowData;
 
+#define COMMAND_HISTORY_LIMIT 100
+
+typedef struct {
+    char *entries[COMMAND_HISTORY_LIMIT];
+    size_t count;
+    size_t position;
+    char *draft;
+} CommandHistory;
+
 struct ApplicationData_s {
     WindowData **windows;
     uint64_t windows_qtty;
@@ -145,6 +154,7 @@ struct ApplicationData_s {
     Mode mode;
 
     char *command;
+    CommandHistory history;
     uint64_t number;
 
     bool windows_synced;
