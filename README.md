@@ -183,6 +183,11 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:set color (element) (foreground color) (background color) <bold>` | Set color of the element (not persistent) |
 | `:panelsync` | Sync movement of all the panels |
 | `:paneldesync` | Desync movement of all the panels |
+| `:timelinedelta (index) (index)` | Show the absolute cycle difference between two timeline markers in the focused panel |
+
+Use the zero-based indices displayed next to the timelines. For example, after
+`:ctime 100` and `:ctime 145` in an empty panel, `:timelinedelta 0 1` shows
+`Delta: 45 cycles` in the status bar.
 
 Paths passed to `:open`/`:o` and `:attach`/`:at` support `~/…` using `$HOME`
 and `~username/…` using that user's home directory. Autocomplete uses the same

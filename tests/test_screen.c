@@ -318,6 +318,31 @@ static void title(WindowData *win, char *text, int length) {
     CHECK(mvwinnstr(win->win, 0, 1, text, length) != ERR);
 }
 
+static void timeline_delta(void) {
+    ApplicationData app = {.error = NO_ERROR};
+    CHECK(command(&app, "timelinedelta 0 1") == ERROR_NO_WINDOW);
+    new_window(&app);
+    new_window(&app);
+    CHECK(command(&app, "ctime 0") == NO_ERROR);
+    CHECK(command(&app, "ctime 18446744073709551615") == NO_ERROR);
+    CHECK(command(&app, "timelinedelta 0") == ERROR_WRONG_AMOUNT_ARGS);
+    CHECK(command(&app, "timelinedelta -1 0") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "timelinedelta 0 x") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "timelinedelta 2 0") == ERROR_IDX_BIGGER);
+    CHECK(command(&app, "timelinedelta 0 2") == ERROR_IDX_BIGGER);
+    CHECK(command(&app, "timelinedelta 0 1") == NO_ERROR && app.timeline_delta == UINT64_MAX);
+    CHECK(command(&app, "timelinedelta 1 0") == NO_ERROR && app.timeline_delta == UINT64_MAX);
+    render_status_bar(&app);
+    char text[48];
+    CHECK(mvinnstr(getmaxy(stdscr)-1, 10, text, 40) != ERR);
+    CHECK(strstr(text, "Delta: 18446744073709551615 cycles") != NULL);
+    CHECK(!app.show_timeline_delta);
+    CHECK(command(&app, "timelinedelta 1 1") == NO_ERROR && app.timeline_delta == 0);
+    app.window_focused = 0;
+    CHECK(command(&app, "timelinedelta 0 1") == ERROR_IDX_BIGGER);
+    cleanup_app(&app);
+}
+
 static void long_file_names(void) {
     ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3,
                                        .show_empty_rows = false}, .error = NO_ERROR};
@@ -388,6 +413,7 @@ int main(void) {
     RUN(rendering_and_resize);
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
+    RUN(timeline_delta);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

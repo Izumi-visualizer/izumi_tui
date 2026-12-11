@@ -431,6 +431,20 @@ ErrorKind movetimeline_cb(ApplicationData *app_data, const char *argv[]) {
     return NO_ERROR;
 }
 
+ErrorKind timelinedelta_cb(ApplicationData *app_data, const char *argv[]) {
+    if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    WindowData *win = app_data->windows[app_data->window_focused];
+
+    uint64_t a, b;
+    if (!parse_u64(argv[0], &a) || !parse_u64(argv[1], &b)) return ERROR_WRONG_ARGS;
+    if (a >= win->timelines_amount || b >= win->timelines_amount) return ERROR_IDX_BIGGER;
+
+    uint64_t first = win->timelines[a], second = win->timelines[b];
+    app_data->timeline_delta = first < second ? second - first : first - second;
+    app_data->show_timeline_delta = true;
+    return NO_ERROR;
+}
+
 // -------------------- Autocomplete implementation --------------------
 
 // Helper: check if 's' starts with prefix 'prefix'
