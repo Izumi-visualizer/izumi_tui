@@ -48,7 +48,13 @@ AS_IF([test "x$with_system_libizumi" == xno], [
 AS_IF([test "x$with_system_libizumi" == xyes], [
     AX_CHECK_LIBRARY(
         [LIBIZUMI], [izumi/parser.h], [izumi],
-        [],
+        [
+            save_LDFLAGS="$LDFLAGS"
+            LDFLAGS="$LDFLAGS $LIBIZUMI_LDFLAGS"
+            AC_CHECK_LIB([izumi], [try_parse_file], [:],
+                [AC_MSG_ERROR([libizumi with try_parse_file is required])])
+            LDFLAGS="$save_LDFLAGS"
+        ],
         [AC_MSG_ERROR([libizumi not found])]
     )
 ])

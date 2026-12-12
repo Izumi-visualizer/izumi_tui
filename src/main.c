@@ -70,6 +70,8 @@ int main(int argc, char *argv[]) {
             if (file_data.exists && file_data.is_file) {
                 WindowData *window = app_data.windows[app_data.window_focused];
                 window->filename = read_file(argv[i], window->tables_array);
+                if (window->filename == NULL)
+                    app_data.error = ERROR_TRACE_READ;
             }
 
             free(path);

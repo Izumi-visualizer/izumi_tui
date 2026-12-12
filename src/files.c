@@ -83,9 +83,11 @@ char *read_file(const char * path, InstructionTableArray *tables_array) {
     FileData file_data = check_file(path);
 
     if (file_data.exists && file_data.is_file) {
-        free_InstructionTableArray(tables_array);
+        InstructionTableArray parsed;
+        if (!try_parse_file(path, &parsed)) return NULL;
 
-        *tables_array = parse_file(path);
+        free_InstructionTableArray(tables_array);
+        *tables_array = parsed;
 
         return file_basename(path);
     }
@@ -111,9 +113,10 @@ static void append_stage(Instruction *instruction, const Stage *stage,
     copy->name = stage->name ? strdup(stage->name) : NULL;
 }
 
-void attach_trace(const char *path, InstructionTableArray *tables_array,
+bool attach_trace(const char *path, InstructionTableArray *tables_array,
                   uint32_t source) {
-    InstructionTableArray attached = parse_file(path);
+    InstructionTableArray attached;
+    if (!try_parse_file(path, &attached)) return false;
 
     for (uint64_t t = 0; t < attached.qtty_tables; ++t) {
         if (attached.tables[t] == NULL) continue;
@@ -138,4 +141,5 @@ void attach_trace(const char *path, InstructionTableArray *tables_array,
     }
 
     free_InstructionTableArray(&attached);
+    return true;
 }

@@ -49,6 +49,10 @@ msgstr ""
 msgid "File is not a file"
 msgstr ""
 
+#: src/include/error.h:54
+msgid "Could not read trace"
+msgstr ""
+
 #: src/include/error.h:53
 msgid "No window created"
 msgstr ""

@@ -270,6 +270,11 @@ area.
 
 ### Attaching other traces
 
+Pass a gzip-compressed trace directly to `izumi run.kanata.gz`, `:open`, or
+`:attach`. Izumi detects gzip from the file contents and decompresses it as
+it reads. A corrupt trace fails to open or attach without replacing an
+already open trace.
+
 `:attach <path>` parses another Kanata trace and merges its lanes into the
 focused panel, matching instructions by ID. This is how CVFPU traces can be
 viewed alongside the core trace from the same run: open the core trace, then

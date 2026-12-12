@@ -86,24 +86,21 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     if (!file_data.exists) { free(path); return ERROR_FILE_NOT_EXISTS; }
 
     if (!file_data.is_file) { free(path); return ERROR_NOT_A_FILE; }
-
-
-    if (app_data->windows[app_data->window_focused]->filename != NULL) {
-        free(app_data->windows[app_data->window_focused]->filename);
-    }
-
-    clear_lane_sources(app_data->windows[app_data->window_focused]);
-    free(app_data->windows[app_data->window_focused]->last_search.pattern);
-    app_data->windows[app_data->window_focused]->last_search.pattern = NULL;
     WindowData *window = app_data->windows[app_data->window_focused];
-    window->filename = read_file(path, window->tables_array);
+    char *filename = read_file(path, window->tables_array);
     free(path);
+    if (filename == NULL) return ERROR_TRACE_READ;
+    free(filename);
+
     // Keep the name the user typed even when a symlink or tilde was resolved.
     free(window->filename);
     window->filename = file_basename(file_name);
-    app_data->windows[app_data->window_focused]->first_subrow = 0;
-    app_data->windows[app_data->window_focused]->first_instruction = 0;
-    app_data->windows[app_data->window_focused]->first_cycle = 0;
+    clear_lane_sources(window);
+    free(window->last_search.pattern);
+    window->last_search.pattern = NULL;
+    window->first_subrow = 0;
+    window->first_instruction = 0;
+    window->first_cycle = 0;
     return NO_ERROR;
 }
 
@@ -124,7 +121,9 @@ ErrorKind attach_cb(ApplicationData *app_data, const char * argv[]) {
 
     // Source 0 is the primary trace; each attached file receives the next ID.
     uint32_t source = win_data->lane_sources_amount + 1;
-    attach_trace(path, win_data->tables_array, source);
+    bool attached = attach_trace(path, win_data->tables_array, source);
+    free(path);
+    if (!attached) return ERROR_TRACE_READ;
 
     win_data->lane_sources = realloc(win_data->lane_sources,
                                      source * sizeof(char *));
@@ -132,7 +131,6 @@ ErrorKind attach_cb(ApplicationData *app_data, const char * argv[]) {
     win_data->lane_sources[source-1] = file_basename(argv[0]);
     win_data->lane_sources_amount = source;
 
-    free(path);
     return NO_ERROR;
 }
 
