@@ -42,17 +42,17 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797069766,
-        "narHash": "sha256-5Qj2IuQS70H4iqIYUDwPJHOMoGPCBJGzpgIS/6Lyp+o=",
+        "lastModified": 1797069865,
+        "narHash": "sha256-HF1vwja19gbhOuG7EgHCk8SKZIwXUZchD3FRsfFT11o=",
         "owner": "Izumi-visualizer",
         "repo": "libizumi",
-        "rev": "ff901a73c4fd7abb5635abd1bd846d1ed1cd61ac",
+        "rev": "12b872a11ceb721dd4975f422d491af808ec95fb",
         "type": "github"
       },
       "original": {
         "owner": "Izumi-visualizer",
         "repo": "libizumi",
-        "rev": "ff901a73c4fd7abb5635abd1bd846d1ed1cd61ac",
+        "rev": "12b872a11ceb721dd4975f422d491af808ec95fb",
         "type": "github"
       }
     },
