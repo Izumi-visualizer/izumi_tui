@@ -142,6 +142,7 @@ struct ApplicationData_s {
     bool quit_requested;
 
     ErrorKind error;
+    const char *copy_notice;
 };
 
 typedef struct ApplicationData_s ApplicationData;
@@ -157,6 +158,8 @@ void render_status_bar(ApplicationData *app_data);
 void render(ApplicationData *app_data);
 
 void render_window(ApplicationData *app_data, WindowData *win_data);
+
+Instruction *instruction_at(WindowData *win_data, uint64_t index);
 
 void move_visible_instruction(WindowData *win_data, bool forward, uint64_t count);
 

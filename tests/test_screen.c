@@ -380,6 +380,49 @@ static void long_file_names(void) {
     cleanup_app(&app);
 }
 
+static void instruction_summary_file(void) {
+    ApplicationData app = {.error = NO_ERROR};
+    CHECK(command(&app, "copyinst") == ERROR_NO_WINDOW);
+    new_window(&app);
+    WindowData *win = app.windows[0];
+    CHECK(command(&app, "copyinst") == ERROR_NO_RESULT);
+    CHECK(command(&app, "copyinst one two") == ERROR_WRONG_AMOUNT_ARGS);
+    populate(win);
+    Instruction *inst = instruction_at(win, 0);
+    free(inst->instruction);
+    inst->instruction = strdup("add\tvery-long operand\033[2J\nnext");
+    inst->stages[1].source = 1;
+    win->first_subrow = 2;
+    char *path = trace_file("keep me");
+    char cmd[100], summary[512];
+    snprintf(cmd, sizeof(cmd), "copyinst %s", path);
+    CHECK(command(&app, cmd) == ERROR_ON_EXE);
+    CHECK(unlink(path) == 0);
+    CHECK(command(&app, cmd) == NO_ERROR && win->first_subrow == 2);
+    render_status_bar(&app);
+    CHECK(mvinnstr(getmaxy(stdscr)-1, 0, summary, 80) != ERR);
+    CHECK(strstr(summary, "Instruction summary saved") != NULL);
+    FILE *file = fopen(path, "r");
+    CHECK(file != NULL);
+    size_t read = fread(summary, 1, sizeof(summary) - 1, file);
+    summary[read] = '\0';
+    CHECK(fclose(file) == 0);
+    CHECK(strcmp(summary, "Instruction 0\nPC: 0x0000000000000010\nDisassembly: add very-long operand [2J next\n"
+                         "Stages:\n  F | source 0, lane 0 | start 10 | duration 3\n"
+                         "  stall | source 1, lane 7 | start 10 | duration 3\n") == 0);
+    CHECK(unlink(path) == 0);
+    win->first_instruction = 1025;
+    CHECK(command(&app, cmd) == NO_ERROR);
+    file = fopen(path, "r");
+    CHECK(file != NULL);
+    read = fread(summary, 1, sizeof(summary) - 1, file);
+    summary[read] = '\0';
+    CHECK(fclose(file) == 0);
+    CHECK(strstr(summary, "Execute | source 0, lane 0 | start 14 | open") != NULL);
+    remove_trace(path);
+    cleanup_app(&app);
+}
+
 int main(void) {
     begin_screen();
     RUN(panel_lifecycle);
@@ -388,6 +431,7 @@ int main(void) {
     RUN(rendering_and_resize);
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
+    RUN(instruction_summary_file);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

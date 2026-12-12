@@ -112,3 +112,9 @@ msgstr "sí"
 #: src/window.c:647
 msgid "off"
 msgstr "no"
+
+msgid "Instruction summary saved"
+msgstr "Resum de la instrucció desat"
+
+msgid "Instruction summary sent to terminal clipboard"
+msgstr "Resum enviat al porta-retalls del terminal"

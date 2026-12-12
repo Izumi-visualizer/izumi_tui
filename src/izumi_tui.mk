@@ -1,6 +1,7 @@
 izumi_core_sources = \
     command_tree.c \
     commands.c \
+    copyinst.c \
     configure.c \
     files.c \
     interact.c \

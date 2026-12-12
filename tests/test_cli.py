@@ -1,4 +1,5 @@
 """CLI and real-PTY integration checks; no interactive terminal required."""
+import base64
 import errno
 import fcntl
 import os
@@ -66,6 +67,12 @@ def main():
             os.kill(process.pid, signal.SIGWINCH)
             os.write(master, b":findinst nop\n:set show_empty_rows off\n")
             drain_until(b"off")
+            os.write(master, b":copyinst\n")
+            drain_until(b"Instruction summary sent")
+            data = output.split(b"\x1b]52;c;", 1)[1].split(b"\x1b\\", 1)[0]
+            summary = base64.b64decode(data, validate=True)
+            check(b"PC: 0x0000000000000010\nDisassembly: nop\n" in summary, "clipboard text")
+            check(b"F | source 0, lane 0 | start 0 | duration 2" in summary, "clipboard stage")
             os.write(master, b":quit\n")
             while process.poll() is None:
                 if select.select([master], [], [], 0.1)[0]:

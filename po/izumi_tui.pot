@@ -112,3 +112,9 @@ msgstr ""
 #: src/window.c:647
 msgid "off"
 msgstr ""
+
+msgid "Instruction summary saved"
+msgstr ""
+
+msgid "Instruction summary sent to terminal clipboard"
+msgstr ""

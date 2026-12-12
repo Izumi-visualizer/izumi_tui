@@ -165,6 +165,7 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:at (path)` | Merge another trace's lanes into the focused open panel |
 | `:findpc 0x(address)` | Search and go to the first appearance of the address |
 | `:findinst (instruction)` | Search and go to the first appearance of the instruction |
+| `:copyinst [path]` | Copy the top instruction in the focused panel as a plain-text summary |
 | `:next` | Next appearance of the last search |
 | `:prev` | Previous appearance of the last search |
 | `:newpanel` | Create a new panel |
@@ -188,6 +189,12 @@ Paths passed to `:open`/`:o` and `:attach`/`:at` support `~/…` using `$HOME`
 and `~username/…` using that user's home directory. Autocomplete uses the same
 expansion. Unknown users and unavailable HOME directories return a file error
 and no completion suggestion; usernames are never silently truncated.
+
+`:copyinst` sends the instruction's ID, PC, disassembly, and stage timings
+to the terminal clipboard using OSC 52. This requires a terminal and any
+multiplexer in between to accept clipboard writes; there is no clipboard
+confirmation from the terminal. Use `:copyinst summary.txt` to write the
+same text to a new file without overwriting an existing one.
 
 > [!NOTE]
 > The `:set` commands are not persistent, so you will need to set them again on the next run.
