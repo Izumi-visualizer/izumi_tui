@@ -109,6 +109,7 @@ void close_window(WindowData *win_data) {
 }
 
 void close_application(ApplicationData *app_data) {
+    free(app_data->active_ids);
     close_all_panels(app_data);
     free(app_data->command);
 
@@ -158,6 +159,7 @@ void close_panel(ApplicationData *app_data, uint64_t panel_id) {
 }
 
 void init_application(ApplicationData *app_data) {
+    app_data->active_ids = NULL;
     initscr();
     cbreak();
     noecho();
@@ -419,7 +421,7 @@ void print_instruction(ApplicationData *app_data, WindowData *win_data, Configur
     print_instruction_rows(app_data, win_data, config, inst, y, *first_cycle, index, 0, rows);
 }
 
-static Instruction *instruction_at(WindowData *win_data, uint64_t index) {
+Instruction *instruction_at(WindowData *win_data, uint64_t index) {
     InstructionTableArray *tables = win_data->tables_array;
     if (tables == NULL || tables->tables == NULL ||
         index/256 >= tables->qtty_tables || tables->tables[index/256] == NULL)
@@ -730,6 +732,11 @@ void render_status_bar(ApplicationData *app_data) {
 }
 
 void render(ApplicationData *app_data) {
+    if (app_data->active_ids != NULL) {
+        render_active_at(app_data);
+        return;
+    }
+
     // Stage stdscr (status bar) before the panels: after a resize ncurses
     // clears stdscr, and staging it last would paint that blank screen over
     // the panels until the next keystroke.

@@ -165,6 +165,7 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:at (path)` | Merge another trace's lanes into the focused open panel |
 | `:findpc 0x(address)` | Search and go to the first appearance of the address |
 | `:findinst (instruction)` | Search and go to the first appearance of the instruction |
+| `:activeat <cycle>` | List instructions with a stage active at the given cycle |
 | `:next` | Next appearance of the last search |
 | `:prev` | Previous appearance of the last search |
 | `:newpanel` | Create a new panel |
@@ -188,6 +189,12 @@ Paths passed to `:open`/`:o` and `:attach`/`:at` support `~/…` using `$HOME`
 and `~username/…` using that user's home directory. Autocomplete uses the same
 expansion. Unknown users and unavailable HOME directories return a file error
 and no completion suggestion; usernames are never silently truncated.
+
+`:activeat 120500` scans the focused panel, including attached lanes. A
+completed stage is active from its start up to, but excluding, its end.
+A stage with no recorded end is treated as open-ended. Each matching
+instruction appears once. Use Up/Down (or `j`/`k`) to select, Enter to
+jump to the instruction, or Esc to close the list.
 
 > [!NOTE]
 > The `:set` commands are not persistent, so you will need to set them again on the next run.

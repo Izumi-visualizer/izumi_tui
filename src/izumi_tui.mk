@@ -1,4 +1,5 @@
 izumi_core_sources = \
+    active_at.c \
     command_tree.c \
     commands.c \
     configure.c \

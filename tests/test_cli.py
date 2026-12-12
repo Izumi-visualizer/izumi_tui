@@ -66,6 +66,10 @@ def main():
             os.kill(process.pid, signal.SIGWINCH)
             os.write(master, b":findinst nop\n:set show_empty_rows off\n")
             drain_until(b"off")
+            os.write(master, b":activeat 1\n")
+            drain_until(b"Active at cycle 1 | Instructions: 1")
+            os.write(master, b"\n")
+            drain_until(b"trace.log")
             os.write(master, b":quit\n")
             while process.poll() is None:
                 if select.select([master], [], [], 0.1)[0]:

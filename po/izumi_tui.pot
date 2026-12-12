@@ -112,3 +112,10 @@ msgstr ""
 #: src/window.c:647
 msgid "off"
 msgstr ""
+
+#, c-format
+msgid "Active at cycle %<PRIu64> | Instructions: %zu"
+msgstr ""
+
+msgid "Up/Down: select   Enter: jump   Esc: close"
+msgstr ""
