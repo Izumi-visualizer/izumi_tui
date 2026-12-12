@@ -3,6 +3,7 @@ izumi_core_sources = \
     commands.c \
     configure.c \
     files.c \
+    help.c \
     interact.c \
     window.c \
 		utils.c
@@ -15,6 +16,7 @@ izumi_headers = \
     include/commands.h \
     include/configure.h \
     include/files.h \
+    include/help.h \
     include/i18n.h \
     include/interact.h \
     include/system_curses.h \

@@ -32,6 +32,7 @@
 #include "error.h"
 #include "autocomplete.h"
 #include "i18n.h"
+#include "help.h"
 
 void get_window_data(WindowData *win_data, ApplicationData *app_data) {
     uint64_t screen_height = getmaxy(stdscr);
@@ -653,6 +654,7 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
 }
 
 void render_status_bar(ApplicationData *app_data) {
+    if (app_data->mode == HELP) return;
     // TODO: find a better way
     char clear_status_bar[getmaxx(stdscr) + 1];
 
@@ -674,18 +676,8 @@ void render_status_bar(ApplicationData *app_data) {
     mvprintw(getmaxy(stdscr)-1, getmaxx(stdscr) - 7 - length, "Izumi v%s", version);
     disable_colors_app(app_data, COLOR_BOX);
 
-    const char *mode = "NORMAL";
-
-    switch (app_data->mode) {
-        case NORMAL:
-            /* TRANSLATORS: name of the mode shown in the status bar. */
-            mode = _("NORMAL");
-            break;
-        case COMMAND:
-            /* TRANSLATORS: name of the mode shown in the status bar. */
-            mode = _("COMMAND");
-            break;
-    }
+    /* TRANSLATORS: names of the modes shown in the status bar. */
+    const char *mode = app_data->mode == COMMAND ? _("COMMAND") : _("NORMAL");
 
     /* The command line and errors start after " <mode> " plus two spaces;
      * measure in characters so translated mode names may be non-ASCII. */
@@ -730,6 +722,11 @@ void render_status_bar(ApplicationData *app_data) {
 }
 
 void render(ApplicationData *app_data) {
+    if (app_data->mode == HELP) {
+        render_help(app_data);
+        return;
+    }
+
     // Stage stdscr (status bar) before the panels: after a resize ncurses
     // clears stdscr, and staging it last would paint that blank screen over
     // the panels until the next keystroke.

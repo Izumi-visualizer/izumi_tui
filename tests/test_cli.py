@@ -22,7 +22,7 @@ def check(condition, message):
 def main():
     binary = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory(prefix="izumi-cli-") as temp:
-        env = dict(os.environ, HOME=temp, TERM="xterm")
+        env = dict(os.environ, HOME=temp, TERM="xterm", LC_ALL="C")
         for option, expected in [("--help", b"Usage:"), ("-h", b"Usage:"),
                                  ("--version", b"izumi "), ("-v", b"izumi ")]:
             result = subprocess.run([binary, option], capture_output=True, env=env, timeout=5)
@@ -62,9 +62,17 @@ def main():
 
         try:
             drain_until(b"trace.log")
+            os.write(master, b":findinst nop\n:help\n")
+            drain_until(b"Izumi help")
             fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 18, 70, 0, 0))
             os.kill(process.pid, signal.SIGWINCH)
-            os.write(master, b":findinst nop\n:set show_empty_rows off\n")
+            os.write(master, b"marker")
+            drain_until(b":createtimeline [cycle]")
+            os.write(master, b"\x1bOB")  # Down in xterm application keypad mode.
+            drain_until(b"another cycle")
+            os.write(master, b"\x7f" * len("marker") + b"show_empty_rows")
+            drain_until(b"Show or hide empty instruction rows.")
+            os.write(master, b"\noff\n")
             drain_until(b"off")
             os.write(master, b":quit\n")
             while process.poll() is None:
@@ -89,7 +97,7 @@ def main():
                 process.kill()
             process.wait(timeout=5)
             os.close(master)
-    print("PASS: CLI help/version and PTY startup/resize/quit")
+    print("PASS: CLI help/version and PTY startup/help/resize/quit")
 
 
 if __name__ == "__main__":

@@ -46,6 +46,7 @@ CommandNoArgsCallback quit_cb;
 CommandArglistCallback createtimeline_cb;
 CommandFixedArglistCallback removetimeline_cb;
 CommandFixedArglistCallback movetimeline_cb;
+CommandNoArgsCallback help_cb;
 
 const Command COMMANDS[] = {
     CMD_ALIAS("n", "newpanel"),
@@ -75,6 +76,7 @@ const Command COMMANDS[] = {
     CMD_FIXED_ARGLIST("removetimeline", 1, removetimeline_cb),
     CMD_ALIAS("mvtime", "movetimeline"),
     CMD_FIXED_ARGLIST("movetimeline", 2, movetimeline_cb),
+    CMD_NO_ARGS("help", help_cb),
 };
 
 #endif

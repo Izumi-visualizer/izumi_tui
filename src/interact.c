@@ -26,6 +26,7 @@
 #include "command_tree.h"
 #include "error.h"
 #include "autocomplete.h"
+#include "help.h"
 
 bool parse_input(ApplicationData *app_data, int ch) {
     // Terminal resized: nothing to do, the caller re-renders with the new size
@@ -129,7 +130,7 @@ bool parse_input(ApplicationData *app_data, int ch) {
             case '\n': // Enter
             case KEY_ENTER:
                 app_data->error = run_command(app_data);
-                app_data->mode = NORMAL;
+                if (app_data->mode == COMMAND) app_data->mode = NORMAL;
                 break;
             case KEY_BACKSPACE: // Backspace
             case 127:
@@ -155,6 +156,9 @@ bool parse_input(ApplicationData *app_data, int ch) {
                 app_data->command[len] = ch;
                 break;
         }
+    }
+    else if (app_data->mode == HELP) {
+        handle_help_input(app_data, ch);
     }
 
     return true;

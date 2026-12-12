@@ -380,6 +380,85 @@ static void long_file_names(void) {
     cleanup_app(&app);
 }
 
+static void type_keys(ApplicationData *app, const char *keys) {
+    for (; *keys; ++keys) CHECK(parse_input(app, (unsigned char)*keys));
+}
+
+static void screen_contains(int row, const char *expected) {
+    char text[101];
+    CHECK(mvinnstr(row, 0, text, sizeof(text) - 1) != ERR);
+    CHECK(strstr(text, expected) != NULL);
+}
+
+static void searchable_help(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3,
+                                      .show_empty_rows = true}, .error = NO_ERROR};
+    new_window(&app);
+    WindowData *win = app.windows[0];
+    populate(win);
+    win->first_instruction = 256;
+    render(&app);
+    uint64_t cycle = win->first_cycle;
+
+    type_keys(&app, ":he\t\n");
+    CHECK(app.mode == HELP);
+    render(&app);
+    render_status_bar(&app);
+    screen_contains(0, "Izumi help");
+    screen_contains(7, "> :help");
+
+    type_keys(&app, "MARKER");
+    render(&app);
+    screen_contains(5, ":createtimeline 120");
+    screen_contains(8, ":movetimeline / :mvtime");
+    parse_input(&app, KEY_DOWN);
+    parse_input(&app, KEY_DOWN);
+    parse_input(&app, KEY_DOWN); // Stop at the last of three matches.
+    CHECK(app.help_selection == 2);
+    CHECK(resizeterm(5, 28) == OK);
+    CHECK(parse_input(&app, KEY_RESIZE));
+    render(&app);
+    screen_contains(3, "> :removetimeline");
+    parse_input(&app, KEY_UP);
+    CHECK(resizeterm(30, 100) == OK);
+    render(&app);
+    screen_contains(4, ":movetimeline <index> <cycle>");
+
+    parse_input(&app, '!');
+    render(&app);
+    screen_contains(3, "No matching commands or shortcuts");
+    parse_input(&app, '\n');
+    CHECK(app.mode == HELP);
+    parse_input(&app, KEY_BACKSPACE);
+    render(&app);
+    screen_contains(7, "> :createtimeline");
+    parse_input(&app, 27);
+    render(&app);
+    CHECK(app.mode == NORMAL && win->first_instruction == 256 && win->first_cycle == cycle);
+    CHECK((mvinch(0, 0) & A_CHARTEXT) == ' ');
+
+    type_keys(&app, ":help\n:at");
+    parse_input(&app, KEY_UP);
+    render(&app);
+    screen_contains(7, "> :attach / :at");
+    parse_input(&app, KEY_ENTER);
+    CHECK(app.mode == COMMAND && strcmp(app.command, "attach ") == 0);
+    CHECK(win->lane_sources_amount == 0);
+    parse_input(&app, 27);
+
+    type_keys(&app, ":help\ntall instructions");
+    render(&app);
+    screen_contains(7, "> J / K");
+    parse_input(&app, '\n');
+    CHECK(app.mode == HELP && win->first_instruction == 256);
+    app.error = ERROR_ON_EXE;
+    render(&app);
+    screen_contains(2, "Error on execution of command");
+    CHECK(app.error == NO_ERROR);
+    parse_input(&app, 27);
+    cleanup_app(&app);
+}
+
 int main(void) {
     begin_screen();
     RUN(panel_lifecycle);
@@ -388,6 +467,7 @@ int main(void) {
     RUN(rendering_and_resize);
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
+    RUN(searchable_help);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);
