@@ -343,6 +343,88 @@ static void marker_delta(void) {
     cleanup_app(&app);
 }
 
+static void marker_alignment(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3,
+                                       .show_empty_rows = false}};
+    CHECK(command(&app, "alignmarkers 0 1 0") == ERROR_NO_WINDOW);
+    CHECK(command(&app, "unalignmarkers") == ERROR_NO_WINDOW);
+    new_window(&app);
+    WindowData *first = app.windows[0];
+    populate(first);
+    CHECK(command(&app, "cmark 0") == NO_ERROR);
+    CHECK(command(&app, "cmark 11") == NO_ERROR);
+    new_window(&app);
+    WindowData *second = app.windows[1];
+    get_instruction(second->tables_array, 256);
+    new_stage(second->tables_array, 100, "S\t256\t0\tX");
+    retire_instruction(second->tables_array, 105, "R\t256\t0\t0");
+    get_instruction(second->tables_array, 257);
+    new_stage(second->tables_array, 105, "S\t257\t0\tY");
+    CHECK(command(&app, "cmark 103") == NO_ERROR);
+    CHECK(command(&app, "cmark 105") == NO_ERROR);
+    CHECK(command(&app, "alignmarkers 0 0") == ERROR_WRONG_AMOUNT_ARGS);
+    CHECK(command(&app, "alignmarkers -1 0 1") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "alignmarkers 0 1 0") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "alignmarkers 0 2 0") == ERROR_IDX_BIGGER);
+    CHECK(command(&app, "alignmarkers 2 0 1") == ERROR_IDX_BIGGER);
+    CHECK(command(&app, "alignmarkers 0 0 2") == ERROR_IDX_BIGGER);
+    CHECK(command(&app, "alignmarkers 0 0 1") == NO_ERROR);
+    CHECK(second->first_instruction == 256 && second->first_subrow == 0);
+
+    char text[64];
+    render_window(&app, first);
+    render_window(&app, second);
+    for (uint64_t i = 0; i < 2; ++i) {
+        CHECK(mvwinnstr(app.windows[i]->win, 0, 33, text, 4) != ERR);
+        CHECK(strcmp(text, "v +0") == 0);
+    }
+    CHECK(cell(first, 2, 33) == 'F');  // Stage started before zero but overlaps it.
+    CHECK(cell(second, 2, 33) == 'X');
+    CHECK(cell(second, 4, 41) == 'Y'); // Stage at +2.
+    CHECK(mvwinnstr(first->win, first->height - 3, 1, text, 25) != ERR);
+    CHECK(strncmp(text, "-11: Marker 0 at cycle 0", 24) == 0);
+    CHECK(mvwinnstr(second->win, second->height - 2, 1, text, 25) != ERR);
+    CHECK(strcmp(text, "+2: Marker 1 at cycle 105") == 0);
+
+    move_visible_instruction(second, true, 1);
+    render_window(&app, second);
+    CHECK(second->first_instruction == 257 && second->first_cycle == 103);
+    CHECK(command(&app, "mvmark 0 104") == NO_ERROR);
+    CHECK(command(&app, "rmmark 0") == NO_ERROR);
+    render_window(&app, second);
+    CHECK(second->first_cycle == 103); // Alignment snapshots the selected cycles.
+
+    new_window(&app);
+    WindowData *third = app.windows[2];
+    CHECK(command(&app, "cmark 18446744073709551615") == NO_ERROR);
+    CHECK(command(&app, "alignmarkers 0 1 0") == NO_ERROR);
+    CHECK(first->alignment_peer == NULL && second->alignment_peer == third);
+    render_window(&app, third);
+    CHECK(third->first_cycle == UINT64_MAX);
+    CHECK(command(&app, "unalignmarkers") == NO_ERROR);
+    CHECK(second->alignment_peer == NULL && third->alignment_peer == NULL);
+    CHECK(command(&app, "alignmarkers 0 1 0") == NO_ERROR);
+    close_panel(&app, 2);
+    CHECK(second->alignment_peer == NULL);
+    CHECK(command(&app, "alignmarkers 0 0 0") == NO_ERROR);
+    CHECK(first->first_instruction == 0);
+    CHECK(command(&app, "open /izumi-missing-test-path") == ERROR_FILE_NOT_EXISTS);
+    CHECK(second->alignment_peer == first);
+    char path[] = "/tmp/izumi-alignment-XXXXXX";
+    int fd = mkstemp(path);
+    CHECK(fd >= 0);
+    FILE *trace = fdopen(fd, "w");
+    CHECK(trace != NULL);
+    CHECK(fputs("Kanata\t0004\nI\t0\t0\t0\nS\t0\t0\tF\nC\t1\nR\t0\t0\t0\n", trace) >= 0);
+    CHECK(fclose(trace) == 0);
+    snprintf(text, sizeof(text), "open %s", path);
+    CHECK(command(&app, text) == NO_ERROR);
+    CHECK(second->alignment_peer == NULL && first->alignment_peer == NULL);
+    CHECK(unlink(path) == 0);
+    CHECK(command(&app, "alignmarkers 0 0 0") == NO_ERROR);
+    cleanup_app(&app);
+}
+
 static void last_visible_cycle(void) {
     ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3,
                                        .show_empty_rows = false}};
@@ -460,6 +542,7 @@ int main(void) {
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
     RUN(marker_delta);
+    RUN(marker_alignment);
     RUN(last_visible_cycle);
     endwin();
     delscreen(screen);

@@ -96,6 +96,7 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     free(app_data->windows[app_data->window_focused]->last_search.pattern);
     app_data->windows[app_data->window_focused]->last_search.pattern = NULL;
     WindowData *window = app_data->windows[app_data->window_focused];
+    unalign_window(window);
     window->filename = read_file(path, window->tables_array);
     free(path);
     // Keep the name the user typed even when a symlink or tilde was resolved.
@@ -442,6 +443,28 @@ ErrorKind markerdelta_cb(ApplicationData *app_data, const char *argv[]) {
     uint64_t first = win->timelines[a], second = win->timelines[b];
     app_data->marker_delta = first < second ? second - first : first - second;
     app_data->show_marker_delta = true;
+    return NO_ERROR;
+}
+
+ErrorKind alignmarkers_cb(ApplicationData *app_data, const char *argv[]) {
+    if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    uint64_t marker, panel, other_marker;
+    if (!parse_u64(argv[0], &marker) || !parse_u64(argv[1], &panel) ||
+        !parse_u64(argv[2], &other_marker) || panel == app_data->window_focused)
+        return ERROR_WRONG_ARGS;
+    if (panel >= app_data->windows_qtty) return ERROR_IDX_BIGGER;
+
+    WindowData *first = app_data->windows[app_data->window_focused];
+    WindowData *second = app_data->windows[panel];
+    if (marker >= first->timelines_amount || other_marker >= second->timelines_amount)
+        return ERROR_IDX_BIGGER;
+    align_windows(first, first->timelines[marker], second, second->timelines[other_marker]);
+    return NO_ERROR;
+}
+
+ErrorKind unalignmarkers_cb(ApplicationData *app_data) {
+    if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    unalign_window(app_data->windows[app_data->window_focused]);
     return NO_ERROR;
 }
 

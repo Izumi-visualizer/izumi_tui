@@ -187,10 +187,21 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:removemarker (index)` / `:rmmark (index)` | Remove a marker by its displayed index |
 | `:movemarker (index) (cycle)` / `:mvmark (index) (cycle)` | Move a marker to another cycle |
 | `:markerdelta (index) (index)` | Show the absolute cycle difference between two markers in the focused panel |
+| `:alignmarkers (marker) (panel) (marker)` | Align a marker in the focused panel with a marker in another panel |
+| `:unalignmarkers` | Restore absolute cycle labels for both panels in the focused pair |
 
 Use the zero-based indices displayed next to the markers. For example, after
 `:cmark 100` and `:cmark 145` in an empty panel, `:markerdelta 0 1` shows
 `Delta: 45 cycles` in the status bar.
+
+With two traces open in two panels, mark the same event in each trace.
+From the second panel, run `:alignmarkers 0 0 0` to align its first marker
+with the first marker in the top panel (panel 0). Both timelines start at
+`+0` and jump to instructions near their chosen event. Scrolling through
+instructions keeps the cycle origins fixed. Markers list their offsets and
+absolute cycle numbers. Alignment uses the selected cycles at the time of
+the command; run it again after editing a marker to use its new position.
+Opening another trace or closing either panel ends that pair's alignment.
 
 The old `createtimeline`, `removetimeline`, and `movetimeline` names and
 their short aliases (`ctime`, `rmtime`, `mvtime`) still work.

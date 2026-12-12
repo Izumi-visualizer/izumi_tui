@@ -22,7 +22,7 @@ def check(condition, message):
 def main():
     binary = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory(prefix="izumi-cli-") as temp:
-        env = dict(os.environ, HOME=temp, TERM="xterm")
+        env = dict(os.environ, HOME=temp, TERM="xterm", LC_ALL="C")
         for option, expected in [("--help", b"Usage:"), ("-h", b"Usage:"),
                                  ("--version", b"izumi "), ("-v", b"izumi ")]:
             result = subprocess.run([binary, option], capture_output=True, env=env, timeout=5)
@@ -30,6 +30,9 @@ def main():
         trace = Path(temp) / "trace.log"
         trace.write_text("Kanata\t0004\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\n"
                          "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n")
+        other = Path(temp) / "other.log"
+        other.write_text("Kanata\t0004\nC\t100\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\n"
+                         "S\t0\t0\tF\nC\t3\nR\t0\t0\t0\n")
         config = Path(temp) / ".config" / "izumi"
         config.mkdir(parents=True)
         (config / "config").write_text("newpanel\n")
@@ -66,6 +69,12 @@ def main():
             os.kill(process.pid, signal.SIGWINCH)
             os.write(master, b":findinst nop\n:set show_empty_rows off\n")
             drain_until(b"off")
+            os.write(master, f":cmark 0\n:panelcmd k\n:open {other}\n".encode())
+            drain_until(b"other.log")
+            os.write(master, b":cmark 100\n:cmark 102\n:alignmarkers 0 1 0\n")
+            drain_until(b"+2: Marker 1 at cycle 102")
+            os.write(master, b":unalignmarkers\n")
+            drain_until(b"102")
             os.write(master, b":quit\n")
             while process.poll() is None:
                 if select.select([master], [], [], 0.1)[0]:
@@ -89,7 +98,7 @@ def main():
                 process.kill()
             process.wait(timeout=5)
             os.close(master)
-    print("PASS: CLI help/version and PTY startup/resize/quit")
+    print("PASS: CLI help/version and PTY startup/resize/marker alignment/quit")
 
 
 if __name__ == "__main__":

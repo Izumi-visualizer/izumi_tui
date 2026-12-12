@@ -61,6 +61,8 @@ void new_window(ApplicationData *app_data) {
     win_data->first_instruction = 0;
     win_data->first_subrow = 0;
     win_data->first_cycle = 0;
+    win_data->alignment_peer = NULL;
+    win_data->alignment_cycle = 0;
 
     win_data->tables_array = malloc(sizeof(InstructionTableArray));
     win_data->tables_array->qtty_tables = 0;
@@ -80,6 +82,7 @@ void new_window(ApplicationData *app_data) {
 }
 
 void close_window(WindowData *win_data) {
+    unalign_window(win_data);
     if (win_data->tables_array != NULL) {
         free_InstructionTableArray(win_data->tables_array);
         free(win_data->tables_array);
@@ -382,13 +385,19 @@ static void print_instruction_rows(ApplicationData *app_data, WindowData *win_da
             while (lanes[lane].source != stage->source ||
                    lanes[lane].lane != stage->lane) ++lane;
             uint64_t logical = multiple ? lane+1 : 1;
-            if (logical < skip || logical-skip >= rows || stage->cycle < first_cycle)
-                continue;
-            uint64_t delta = stage->cycle-first_cycle;
+            if (logical < skip || logical-skip >= rows) continue;
+            uint64_t duration = stage->duration ? stage->duration : 1;
+            uint64_t delta = 0;
+            if (stage->cycle < first_cycle) {
+                uint64_t clipped = first_cycle-stage->cycle;
+                if (clipped >= duration) continue;
+                duration -= clipped;
+            } else {
+                delta = stage->cycle-first_cycle;
+            }
             if (delta > available/stride) continue;
             uint64_t offset = delta*stride;
             if (offset >= available) continue;
-            uint64_t duration = stage->duration ? stage->duration : 1;
             uint64_t space = available-offset;
             uint64_t span = duration > space/stride ? space : duration*stride-1;
             uint64_t screen_y = y + logical-skip;
@@ -426,6 +435,57 @@ static Instruction *instruction_at(WindowData *win_data, uint64_t index) {
         index/256 >= tables->qtty_tables || tables->tables[index/256] == NULL)
         return NULL;
     return &tables->tables[index/256]->content[index%256];
+}
+
+void unalign_window(WindowData *window) {
+    if (window->alignment_peer == NULL) return;
+    window->alignment_peer->alignment_peer = NULL;
+    window->alignment_peer = NULL;
+}
+
+static void position_at_cycle(WindowData *window, uint64_t cycle) {
+    InstructionTableArray *tables = window->tables_array;
+    uint64_t best_distance = UINT64_MAX;
+    bool found = false;
+    for (uint64_t t = 0; t < tables->qtty_tables; ++t) {
+        InstructionTable *table = tables->tables[t];
+        if (table == NULL) continue;
+        for (uint64_t i = 0; i < 256; ++i) {
+            const Instruction *inst = &table->content[i];
+            if (!inst->valid) continue;
+            for (uint64_t s = 0; s < inst->qtty_stages; ++s) {
+                const Stage *stage = &inst->stages[s];
+                if (stage->duration == 0 && !stage->open) continue;
+                uint64_t distance;
+                if (stage->cycle > cycle) {
+                    distance = stage->cycle-cycle;
+                } else {
+                    uint64_t elapsed = cycle-stage->cycle;
+                    uint64_t duration = stage->duration ? stage->duration : 1;
+                    distance = elapsed < duration ? 0 : elapsed-duration+1;
+                }
+                if (!found || distance < best_distance) {
+                    found = true;
+                    best_distance = distance;
+                    window->first_instruction = t*256+i;
+                    window->first_subrow = 0;
+                }
+                if (distance == 0) return;
+            }
+        }
+    }
+}
+
+void align_windows(WindowData *first, uint64_t first_cycle,
+                   WindowData *second, uint64_t second_cycle) {
+    unalign_window(first);
+    unalign_window(second);
+    first->alignment_peer = second;
+    second->alignment_peer = first;
+    first->alignment_cycle = first->first_cycle = first_cycle;
+    second->alignment_cycle = second->first_cycle = second_cycle;
+    position_at_cycle(first, first_cycle);
+    position_at_cycle(second, second_cycle);
 }
 
 static bool row_has_stages(WindowData *win_data, uint64_t index) {
@@ -514,8 +574,9 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
     uint64_t shown_timelines = win_data->height > 3 ? win_data->height-3 : 0;
     if (shown_timelines > win_data->timelines_amount) shown_timelines = win_data->timelines_amount;
 
+    bool aligned = win_data->alignment_peer != NULL;
     uint64_t previous_first_cycle = win_data->first_cycle;
-    win_data->first_cycle = UINT64_MAX;
+    win_data->first_cycle = aligned ? win_data->alignment_cycle : UINT64_MAX;
 
     if (win_data->tables_array != NULL && win_data->height > 2) {
         uint64_t reserved = shown_timelines + (shown_timelines != 0 ? 1 : 0);
@@ -543,7 +604,7 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
             if (rows > budget-used) rows = budget-used;
             visible[count++] = (VisibleInstruction){inst, index, skip, rows};
             used += rows;
-            if (inst != NULL && inst->valid)
+            if (!aligned && inst != NULL && inst->valid)
                 for (uint64_t i = 0; i < inst->qtty_stages; ++i)
                     if (inst->stages[i].cycle < win_data->first_cycle)
                         win_data->first_cycle = inst->stages[i].cycle;
@@ -552,7 +613,8 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
         }
         // Pick the shared cycle origin before painting any lane. Otherwise a
         // later lane/instruction with an earlier stage shifts only part of the view.
-        if (win_data->first_cycle == UINT64_MAX) win_data->first_cycle = previous_first_cycle;
+        if (!aligned && win_data->first_cycle == UINT64_MAX)
+            win_data->first_cycle = previous_first_cycle;
         uint64_t y = 1;
         for (uint64_t i = 0; i < count; ++i) {
             print_instruction_rows(app_data, win_data, &app_data->config,
@@ -565,7 +627,7 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
 
     // A page containing only empty rows must not wrap the displayed clock to
     // UINT64_MAX. Keep its prior horizontal origin until stages are visible.
-    if (win_data->first_cycle == UINT64_MAX)
+    if (!aligned && win_data->first_cycle == UINT64_MAX)
         win_data->first_cycle = previous_first_cycle;
 
     if (shown_timelines != 0) {
@@ -600,19 +662,32 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
     disable_colors_win(app_data, win_data, COLOR_BOX);
     
     uint64_t init_line_timelines = win_data->height - 1 - shown_timelines;
+    uint64_t sidebar = app_data->config.bar_offset;
+    uint64_t stage_width = app_data->config.stage_width;
 
     for (uint64_t i = 0; i < shown_timelines; ++i) {
         uint64_t cycle_timeline = win_data->timelines[i];
 
-        mvwprintw(win_data->win, init_line_timelines + i, 1, _("Marker %lu at cycle %lu"), i, cycle_timeline);
+        bool before_origin = cycle_timeline < win_data->first_cycle;
+        if (aligned) {
+            uint64_t distance = before_origin ? win_data->first_cycle-cycle_timeline :
+                                                cycle_timeline-win_data->first_cycle;
+            mvwprintw(win_data->win, init_line_timelines+i, 1,
+                      _("%c%lu: Marker %lu at cycle %lu"),
+                      before_origin ? '-' : '+', distance, i, cycle_timeline);
+        } else {
+            mvwprintw(win_data->win, init_line_timelines+i, 1,
+                      _("Marker %lu at cycle %lu"), i, cycle_timeline);
+        }
 
-        if (app_data->config.bar_offset + 1 < win_data->width &&
-            app_data->config.stage_width > 0 && app_data->config.stage_width < UINT64_MAX &&
-            (cycle_timeline >= win_data->first_cycle) &&
-            ((cycle_timeline <= win_data->first_cycle + (win_data->width - app_data->config.bar_offset - 1)/(app_data->config.stage_width + 1)))) {
+        if (!before_origin && sidebar < win_data->width - 1 &&
+            stage_width > 0 && stage_width < UINT64_MAX &&
+            stage_width/2 < win_data->width - sidebar - 2 &&
+            cycle_timeline - win_data->first_cycle <=
+                (win_data->width - sidebar - 3 - stage_width/2)/(stage_width+1)) {
             enable_colors_win(app_data, win_data, COLOR_TIMELINE);
 
-            uint64_t bar_pos = app_data->config.bar_offset + 1 + (cycle_timeline - win_data->first_cycle)*(app_data->config.stage_width+1) + (app_data->config.stage_width)/2;
+            uint64_t bar_pos = sidebar + 1 + (cycle_timeline-win_data->first_cycle)*(stage_width+1) + stage_width/2;
     
             for (uint64_t j = 1; j < init_line_timelines + i + 1; ++j) {
                 mvwaddch(win_data->win, j, bar_pos, ACS_VLINE);
@@ -629,8 +704,6 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
 
     }
 
-    uint64_t sidebar = app_data->config.bar_offset;
-    uint64_t stage_width = app_data->config.stage_width;
     if (win_data->width > 2 && sidebar < win_data->width - 2 &&
         stage_width > 0 && stage_width < UINT64_MAX) {
         uint64_t left = sidebar + 1;
@@ -641,8 +714,10 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
         uint64_t right = left + cycles * stride;
 
         char first[24], last[24];
-        uint64_t first_length = snprintf(first, sizeof(first), "v %lu", win_data->first_cycle);
-        uint64_t last_length = snprintf(last, sizeof(last), "%lu", win_data->first_cycle + cycles);
+        uint64_t first_length = aligned ? snprintf(first, sizeof(first), "v +0") :
+            snprintf(first, sizeof(first), "v %lu", win_data->first_cycle);
+        uint64_t last_length = snprintf(last, sizeof(last), aligned ? "+%lu" : "%lu",
+                                        aligned ? cycles : win_data->first_cycle + cycles);
         enable_colors_win(app_data, win_data, COLOR_TEXT_BOLD);
         mvwaddnstr(win_data->win, 0, left, first, win_data->width - 1 - left);
         if (cycles > 0 && right >= left + first_length) {
