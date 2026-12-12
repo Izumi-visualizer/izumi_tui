@@ -63,6 +63,15 @@ msgstr "La cerca no ha donat resultats"
 msgid "Index is bigger than array"
 msgstr "L'índex supera la mida del vector"
 
+msgid "No instructions overlap the marker range"
+msgstr "Cap instrucció se solapa amb l'interval dels marcadors"
+
+msgid "Could not write trace clip"
+msgstr "No s'ha pogut escriure el fragment de traça"
+
+msgid "Trace clip destination already exists"
+msgstr "La destinació del fragment de traça ja existeix"
+
 #: src/main.c:32
 #, c-format
 msgid "Usage: %s [OPTION]... [FILE]...\n"
@@ -93,6 +102,10 @@ msgstr "Marcador %lu, cicle %lu"
 #, c-format
 msgid "Delta: %lu cycles"
 msgstr "Diferència: %lu cicles"
+
+#, c-format
+msgid "Exported instructions: %lu"
+msgstr "Instruccions exportades: %lu"
 
 #. TRANSLATORS: name of the mode shown in the status bar.
 #: src/window.c:627

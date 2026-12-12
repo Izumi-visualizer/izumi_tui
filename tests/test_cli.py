@@ -22,7 +22,7 @@ def check(condition, message):
 def main():
     binary = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory(prefix="izumi-cli-") as temp:
-        env = dict(os.environ, HOME=temp, TERM="xterm")
+        env = dict(os.environ, HOME=temp, TERM="xterm", LC_ALL="C")
         for option, expected in [("--help", b"Usage:"), ("-h", b"Usage:"),
                                  ("--version", b"izumi "), ("-v", b"izumi ")]:
             result = subprocess.run([binary, option], capture_output=True, env=env, timeout=5)
@@ -66,6 +66,13 @@ def main():
             os.kill(process.pid, signal.SIGWINCH)
             os.write(master, b":findinst nop\n:set show_empty_rows off\n")
             drain_until(b"off")
+            clip = Path(temp) / "clip.kanata"
+            os.write(master, f":cmark 1\n:exportclip 0 0 {clip} 1 1\n".encode())
+            drain_until(b"Exported instructions: 1")
+            check(clip.read_bytes().startswith(b"Kanata\t0004\nC=\t0\n"),
+                  "clip did not preserve the stage start before the marker")
+            os.write(master, f":open {clip}\n".encode())
+            drain_until(b"clip.kanata")
             os.write(master, b":quit\n")
             while process.poll() is None:
                 if select.select([master], [], [], 0.1)[0]:
@@ -89,7 +96,7 @@ def main():
                 process.kill()
             process.wait(timeout=5)
             os.close(master)
-    print("PASS: CLI help/version and PTY startup/resize/quit")
+    print("PASS: CLI help/version and PTY startup/resize/export/reopen/quit")
 
 
 if __name__ == "__main__":

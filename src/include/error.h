@@ -33,6 +33,9 @@ enum ErrorKind_e {
     ERROR_NO_TRACE_OPEN,
     ERROR_NO_RESULT,
     ERROR_IDX_BIGGER,
+    ERROR_CLIP_EMPTY,
+    ERROR_CLIP_WRITE,
+    ERROR_CLIP_EXISTS,
 
     ERRORS_AMOUNT,
     NO_ERROR
@@ -54,6 +57,9 @@ static char *error_msg[ERRORS_AMOUNT] = {
     N_("No trace open on the focused panel"),
     N_("No result on the search"),
     N_("Index is bigger than array"),
+    N_("No instructions overlap the marker range"),
+    N_("Could not write trace clip"),
+    N_("Trace clip destination already exists"),
 };
 
 #endif

@@ -65,6 +65,15 @@ msgstr ""
 msgid "Index is bigger than array"
 msgstr ""
 
+msgid "No instructions overlap the marker range"
+msgstr ""
+
+msgid "Could not write trace clip"
+msgstr ""
+
+msgid "Trace clip destination already exists"
+msgstr ""
+
 #: src/main.c:32
 #, c-format
 msgid "Usage: %s [OPTION]... [FILE]...\n"
@@ -92,6 +101,10 @@ msgstr ""
 
 #, c-format
 msgid "Delta: %lu cycles"
+msgstr ""
+
+#, c-format
+msgid "Exported instructions: %lu"
 msgstr ""
 
 #. TRANSLATORS: name of the mode shown in the status bar.

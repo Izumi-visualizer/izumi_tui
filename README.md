@@ -187,10 +187,27 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:removemarker (index)` / `:rmmark (index)` | Remove a marker by its displayed index |
 | `:movemarker (index) (cycle)` / `:mvmark (index) (cycle)` | Move a marker to another cycle |
 | `:markerdelta (index) (index)` | Show the absolute cycle difference between two markers in the focused panel |
+| `:exportclip (marker) (marker) (path) [before] [after]` | Export a reopenable Kanata excerpt from the focused panel |
 
 Use the zero-based indices displayed next to the markers. For example, after
 `:cmark 100` and `:cmark 145` in an empty panel, `:markerdelta 0 1` shows
 `Delta: 45 cycles` in the status bar.
+
+Run `:exportclip 0 1 bug.kanata 5 10` to export the interval between markers
+0 and 1, plus five staged instructions before and ten after in instruction
+order. Omit the counts to export only instructions whose recorded lifetimes
+overlap the inclusive range. Instructions already in flight are included, and
+their stages keep their full durations and original cycle numbers, even
+outside the range. An unfinished stage is treated as in flight from its start.
+The output can be opened with `:open bug.kanata`; existing files are protected.
+
+The clip reflects the **loaded panel**, including attached lanes. It uses
+compact instruction IDs and distinct lane numbers for each source/lane
+pair when attachments are present. It preserves PCs, disassembly, stage
+timings and the flush status of completed instructions. It does not carry
+dependency arrows, tooltips or original simulator IDs, which Izumi does not
+retain. Finished instructions use their last recorded stage boundary for
+retirement or flush; instructions with an unfinished lane remain open.
 
 The old `createtimeline`, `removetimeline`, and `movetimeline` names and
 their short aliases (`ctime`, `rmtime`, `mvtime`) still work.

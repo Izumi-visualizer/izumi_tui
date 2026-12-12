@@ -47,6 +47,7 @@ CommandArglistCallback createmarker_cb;
 CommandFixedArglistCallback removemarker_cb;
 CommandFixedArglistCallback movemarker_cb;
 CommandFixedArglistCallback markerdelta_cb;
+CommandArglistCallback exportclip_cb;
 
 const Command COMMANDS[] = {
     CMD_ALIAS("n", "newpanel"),
@@ -83,6 +84,7 @@ const Command COMMANDS[] = {
     CMD_ALIAS("mvmark", "movemarker"),
     CMD_FIXED_ARGLIST("movemarker", 2, movemarker_cb),
     CMD_FIXED_ARGLIST("markerdelta", 2, markerdelta_cb),
+    CMD_ARGLIST("exportclip", exportclip_cb),
 };
 
 #endif
