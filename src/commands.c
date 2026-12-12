@@ -93,9 +93,9 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     }
 
     clear_lane_sources(app_data->windows[app_data->window_focused]);
-    free(app_data->windows[app_data->window_focused]->last_search.pattern);
-    app_data->windows[app_data->window_focused]->last_search.pattern = NULL;
     WindowData *window = app_data->windows[app_data->window_focused];
+    free(window->last_search.pattern);
+    window->last_search = (SearchData){0};
     window->filename = read_file(path, window->tables_array);
     free(path);
     // Keep the name the user typed even when a symlink or tilde was resolved.
@@ -254,86 +254,60 @@ ErrorKind paneldesync_cb(ApplicationData *app_data) {
     return NO_ERROR;
 }
 
-ErrorKind findpc_cb(ApplicationData *app_data, const char * argv[]) {
-    const char *pattern = argv[0];
-
+static ErrorKind find_and_select(ApplicationData *app_data, const char *pattern, FindDataKind kind) {
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
-
-    FindResult result = find(app_data->windows[app_data->window_focused]->tables_array, pattern, PC, DOWN, app_data->windows[app_data->window_focused]->first_instruction);
+    WindowData *window = app_data->windows[app_data->window_focused];
+    FindResult result = find(window->tables_array, pattern, kind, DOWN, window->first_instruction);
     if (!result.valid) return ERROR_NO_RESULT;
 
-    app_data->windows[app_data->window_focused]->first_instruction = result.position;
-    app_data->windows[app_data->window_focused]->first_subrow = 0;
-
-    if (app_data->windows[app_data->window_focused]->last_search.pattern != NULL) {
-        free(app_data->windows[app_data->window_focused]->last_search.pattern);
-    }
-
-    app_data->windows[app_data->window_focused]->last_search.pattern = malloc(strlen(pattern) + 1);
-
-    strcpy(app_data->windows[app_data->window_focused]->last_search.pattern, pattern);
-
-    app_data->windows[app_data->window_focused]->last_search.data_kind = PC;
-
+    char *copy = strdup(pattern);
+    if (copy == NULL) return ERROR_ON_EXE;
+    free(window->last_search.pattern);
+    window->last_search = (SearchData){
+        .pattern = copy, .data_kind = kind, .position = result.position, .highlight = true
+    };
+    window->first_instruction = result.position;
+    window->first_subrow = 0;
     return NO_ERROR;
 }
 
+ErrorKind findpc_cb(ApplicationData *app_data, const char * argv[]) {
+    return find_and_select(app_data, argv[0], PC);
+}
+
 ErrorKind findinst_cb(ApplicationData *app_data, const char * argv[]) {
-    const char *pattern = argv[0];
+    return find_and_select(app_data, argv[0], INST);
+}
 
+static ErrorKind repeat_search(ApplicationData *app_data, SearchDirection direction) {
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    WindowData *window = app_data->windows[app_data->window_focused];
+    SearchData *search = &window->last_search;
+    uint64_t start = window->first_instruction;
+    if (search->pattern == NULL ||
+        (direction == UP ? start == 0 : start == UINT64_MAX)) return ERROR_NO_RESULT;
 
-    FindResult result = find(app_data->windows[app_data->window_focused]->tables_array, pattern, INST, DOWN, app_data->windows[app_data->window_focused]->first_instruction);
+    FindResult result = find(window->tables_array, search->pattern, search->data_kind,
+                             direction, direction == UP ? start - 1 : start + 1);
     if (!result.valid) return ERROR_NO_RESULT;
 
-    app_data->windows[app_data->window_focused]->first_instruction = result.position;
-    app_data->windows[app_data->window_focused]->first_subrow = 0;
-
-    if (app_data->windows[app_data->window_focused]->last_search.pattern != NULL) {
-        free(app_data->windows[app_data->window_focused]->last_search.pattern);
-    }
-
-    app_data->windows[app_data->window_focused]->last_search.pattern = malloc(strlen(pattern) + 1);
-
-    strcpy(app_data->windows[app_data->window_focused]->last_search.pattern, pattern);
-
-    app_data->windows[app_data->window_focused]->last_search.data_kind = INST;
-
+    search->position = result.position;
+    window->first_instruction = result.position;
+    window->first_subrow = 0;
     return NO_ERROR;
 }
 
 ErrorKind next_cb(ApplicationData *app_data) {
-    if (app_data->windows == NULL) return ERROR_NO_WINDOW;
-
-    if (app_data->windows[app_data->window_focused]->last_search.pattern == NULL) return ERROR_NO_RESULT;
-
-    char *pattern = app_data->windows[app_data->window_focused]->last_search.pattern;
-
-    if (app_data->windows[app_data->window_focused]->first_instruction == UINT64_MAX) return ERROR_NO_RESULT;
-    FindResult result = find(app_data->windows[app_data->window_focused]->tables_array, pattern, app_data->windows[app_data->window_focused]->last_search.data_kind, DOWN, app_data->windows[app_data->window_focused]->first_instruction + 1);
-    if (!result.valid) return ERROR_NO_RESULT;
-
-    app_data->windows[app_data->window_focused]->first_instruction = result.position;
-    app_data->windows[app_data->window_focused]->first_subrow = 0;
-
-    return NO_ERROR;
+    return repeat_search(app_data, DOWN);
 }
 
 ErrorKind prev_cb(ApplicationData *app_data) {
+    return repeat_search(app_data, UP);
+}
+
+ErrorKind nohighlight_cb(ApplicationData *app_data) {
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
-
-    if (app_data->windows[app_data->window_focused]->last_search.pattern == NULL) return ERROR_NO_RESULT;
-
-    char *pattern = app_data->windows[app_data->window_focused]->last_search.pattern;
-
-    if (app_data->windows[app_data->window_focused]->first_instruction == 0) return ERROR_NO_RESULT;
-
-    FindResult result = find(app_data->windows[app_data->window_focused]->tables_array, pattern, app_data->windows[app_data->window_focused]->last_search.data_kind, UP, app_data->windows[app_data->window_focused]->first_instruction - 1);
-    if (!result.valid) return ERROR_NO_RESULT;
-
-    app_data->windows[app_data->window_focused]->first_instruction = result.position;
-    app_data->windows[app_data->window_focused]->first_subrow = 0;
-
+    app_data->windows[app_data->window_focused]->last_search.highlight = false;
     return NO_ERROR;
 }
 

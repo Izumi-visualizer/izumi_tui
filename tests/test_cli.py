@@ -4,6 +4,7 @@ import fcntl
 import os
 from pathlib import Path
 import pty
+import re
 import select
 import signal
 import struct
@@ -22,14 +23,15 @@ def check(condition, message):
 def main():
     binary = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory(prefix="izumi-cli-") as temp:
-        env = dict(os.environ, HOME=temp, TERM="xterm")
+        env = dict(os.environ, HOME=temp, TERM="xterm", LC_ALL="C")
         for option, expected in [("--help", b"Usage:"), ("-h", b"Usage:"),
                                  ("--version", b"izumi "), ("-v", b"izumi ")]:
             result = subprocess.run([binary, option], capture_output=True, env=env, timeout=5)
             check(result.returncode == 0 and expected in result.stdout, option)
         trace = Path(temp) / "trace.log"
         trace.write_text("Kanata\t0004\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\n"
-                         "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n")
+                         "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n"
+                         "I\t1\t1\t0\nL\t1\t0\t0x11: nop\nS\t1\t0\tF\nC\t2\nR\t1\t1\t0\n")
         config = Path(temp) / ".config" / "izumi"
         config.mkdir(parents=True)
         (config / "config").write_text("newpanel\n")
@@ -64,7 +66,7 @@ def main():
             drain_until(b"trace.log")
             fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 18, 70, 0, 0))
             os.kill(process.pid, signal.SIGWINCH)
-            os.write(master, b":findinst nop\n:set show_empty_rows off\n")
+            os.write(master, b":findinst nop\n:nohighlight\n:set show_empty_rows off\n")
             drain_until(b"off")
             os.write(master, b":quit\n")
             while process.poll() is None:
@@ -84,6 +86,9 @@ def main():
                   "sanitizer diagnostic in terminal output")
             check(b"No result" not in output,
                   "CLI trace was not loaded into the focused panel after config-created panels")
+            for rendition in (b"7", b"4"):  # Reverse video and underline.
+                sgr = rb"\x1b\[(?:[0-9]+;)*" + rendition + rb"(?:;[0-9]+)*m"
+                check(re.search(sgr, output) is not None, f"Search rendition {rendition!r} missing")
         finally:
             if process.poll() is None:
                 process.kill()

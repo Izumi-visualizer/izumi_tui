@@ -167,6 +167,7 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:findinst (instruction)` | Search and go to the first appearance of the instruction |
 | `:next` | Next appearance of the last search |
 | `:prev` | Previous appearance of the last search |
+| `:nohighlight` | Clear search highlights in the focused panel |
 | `:newpanel` | Create a new panel |
 | `:panelcmd j` | Select next panel |
 | `:panelcmd k` | Select previous panel |
@@ -183,6 +184,12 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:set color (element) (foreground color) (background color) <bold>` | Set color of the element (not persistent) |
 | `:panelsync` | Sync movement of all the panels |
 | `:paneldesync` | Desync movement of all the panels |
+
+After a successful `:findpc` or `:findinst`, matching instructions are
+underlined in that panel's instruction column. The last selected match has
+inverted colors. Use `n`/`N` to move between matches. `:nohighlight` hides
+the marks until the next successful `:findpc` or `:findinst`; `n`/`N` still
+work. Opening a new primary trace clears that panel's search.
 
 Paths passed to `:open`/`:o` and `:attach`/`:at` support `~/…` using `$HOME`
 and `~username/…` using that user's home directory. Autocomplete uses the same

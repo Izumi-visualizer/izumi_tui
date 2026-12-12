@@ -211,6 +211,72 @@ static char cell(WindowData *win, int y, int x) {
     return (char)(mvwinch(win->win, y, x) & A_CHARTEXT);
 }
 
+static chtype highlight_at(WindowData *win, int row, int col) {
+    return mvwinch(win->win, row, col) & (A_UNDERLINE | A_REVERSE);
+}
+
+static void search_highlights(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3}, .error = NO_ERROR};
+    CHECK(command(&app, "nohighlight") == ERROR_NO_WINDOW);
+    new_window(&app);
+    WindowData *win = app.windows[0];
+    populate(win);
+    get_instruction(win->tables_array, 1);
+    line_of_data(win->tables_array, "L\t1\t0\t0x11: sub a1");
+    new_stage(win->tables_array, 10, "S\t1\t0\tF");
+    get_instruction(win->tables_array, 2);
+    line_of_data(win->tables_array, "L\t2\t0\t0x10: sub a2");
+    new_stage(win->tables_array, 11, "S\t2\t0\tF");
+    get_instruction(win->tables_array, 3);
+    line_of_data(win->tables_array, "L\t3\t0\t0x13: add a3");
+    new_stage(win->tables_array, 12, "S\t3\t0\tF");
+    CHECK(command(&app, "findinst add") == NO_ERROR);
+    render(&app);
+    CHECK(highlight_at(win, 1, 1) == A_REVERSE);
+    CHECK(highlight_at(win, 3, 10) == A_REVERSE); // The last lane subrow.
+    CHECK(highlight_at(win, 2, 33) == 0); // Stage styling is unchanged.
+    CHECK(highlight_at(win, 4, 1) == 0 && highlight_at(win, 6, 1) == 0);
+    CHECK(highlight_at(win, 8, 1) == A_UNDERLINE && highlight_at(win, 10, 1) == A_UNDERLINE);
+    CHECK(highlight_at(win, 12, 1) == 0); // No label/match in the last table.
+    CHECK(parse_input(&app, 'J') && win->first_subrow == 1);
+    render(&app);
+    CHECK(highlight_at(win, 1, 1) == A_REVERSE);
+    CHECK(parse_input(&app, 'n') && win->first_instruction == 3 && win->first_subrow == 0);
+    render(&app);
+    CHECK(highlight_at(win, 1, 1) == A_REVERSE && highlight_at(win, 3, 1) == A_UNDERLINE);
+    CHECK(parse_input(&app, 'N') && win->first_instruction == 0);
+    CHECK(command(&app, "findinst absent") == ERROR_NO_RESULT);
+    render(&app);
+    CHECK(highlight_at(win, 1, 1) == A_REVERSE && highlight_at(win, 8, 1) == A_UNDERLINE);
+
+    new_window(&app);
+    populate(app.windows[1]);
+    CHECK(command(&app, "findinst add") == NO_ERROR);
+    render(&app);
+    CHECK(highlight_at(app.windows[1], 1, 1) == A_REVERSE);
+    CHECK(command(&app, "panelcmd k") == NO_ERROR);
+    CHECK(command(&app, "nohighlight") == NO_ERROR);
+    CHECK(parse_input(&app, 'n') && win->first_instruction == 3);
+    render(&app);
+    CHECK(highlight_at(win, 1, 1) == 0 && highlight_at(win, 3, 1) == 0);
+    CHECK(highlight_at(app.windows[1], 1, 1) == A_REVERSE);
+    CHECK(parse_input(&app, 'N') && win->first_instruction == 0);
+    CHECK(command(&app, "findpc 0x0000000000000010") == NO_ERROR);
+    render(&app);
+    CHECK(highlight_at(win, 1, 1) == A_REVERSE && highlight_at(win, 6, 1) == A_UNDERLINE);
+    CHECK(highlight_at(win, 8, 1) == 0 && highlight_at(win, 10, 1) == 0);
+
+    char *path = trace_file("Kanata\t0004\nI\t0\t0\t0\nL\t0\t0\t0x10: add a0\n"
+                            "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n");
+    char text[256];
+    snprintf(text, sizeof(text), "open %s", path);
+    CHECK(command(&app, text) == NO_ERROR);
+    render(&app);
+    CHECK(highlight_at(win, 1, 1) == 0 && command(&app, "next") == ERROR_NO_RESULT);
+    cleanup_app(&app);
+    remove_trace(path);
+}
+
 static void rendering_and_resize(void) {
     ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3, .show_empty_rows = false},
                            .error = NO_ERROR};
@@ -385,6 +451,7 @@ int main(void) {
     RUN(panel_lifecycle);
     RUN(navigation_and_input);
     RUN(searches_and_trace_commands);
+    RUN(search_highlights);
     RUN(rendering_and_resize);
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
