@@ -109,6 +109,7 @@ void close_window(WindowData *win_data) {
 }
 
 void close_application(ApplicationData *app_data) {
+    free_recent_traces(app_data);
     close_all_panels(app_data);
     free(app_data->command);
 
@@ -158,6 +159,10 @@ void close_panel(ApplicationData *app_data, uint64_t panel_id) {
 }
 
 void init_application(ApplicationData *app_data) {
+    app_data->recent_count = 0;
+    app_data->showing_recent = false;
+    app_data->persist_recent = true;
+    load_recent_traces(app_data);
     initscr();
     cbreak();
     noecho();
@@ -730,6 +735,11 @@ void render_status_bar(ApplicationData *app_data) {
 }
 
 void render(ApplicationData *app_data) {
+    if (app_data->showing_recent) {
+        render_recent_traces(app_data);
+        return;
+    }
+
     // Stage stdscr (status bar) before the panels: after a resize ncurses
     // clears stdscr, and staging it last would paint that blank screen over
     // the panels until the next keystroke.

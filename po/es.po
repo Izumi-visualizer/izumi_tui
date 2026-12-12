@@ -112,3 +112,12 @@ msgstr "sí"
 #: src/window.c:647
 msgid "off"
 msgstr "no"
+
+msgid "Recent traces"
+msgstr "Trazas recientes"
+
+msgid "No recent traces"
+msgstr "No hay trazas recientes"
+
+msgid "Up/Down: select   Enter: open   Esc: close"
+msgstr "Arriba/Abajo: seleccionar   Intro: abrir   Esc: cerrar"

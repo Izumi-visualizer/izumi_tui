@@ -97,10 +97,12 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     app_data->windows[app_data->window_focused]->last_search.pattern = NULL;
     WindowData *window = app_data->windows[app_data->window_focused];
     window->filename = read_file(path, window->tables_array);
+    char *display_name = file_basename(file_name);
+    record_recent_trace(app_data, path);
     free(path);
     // Keep the name the user typed even when a symlink or tilde was resolved.
     free(window->filename);
-    window->filename = file_basename(file_name);
+    window->filename = display_name;
     app_data->windows[app_data->window_focused]->first_subrow = 0;
     app_data->windows[app_data->window_focused]->first_instruction = 0;
     app_data->windows[app_data->window_focused]->first_cycle = 0;

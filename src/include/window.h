@@ -125,6 +125,8 @@ struct WindowData_s {
 
 typedef struct WindowData_s WindowData;
 
+#define RECENT_LIMIT 10
+
 struct ApplicationData_s {
     WindowData **windows;
     uint64_t windows_qtty;
@@ -142,6 +144,11 @@ struct ApplicationData_s {
     bool quit_requested;
 
     ErrorKind error;
+    char *recent_paths[RECENT_LIMIT];
+    size_t recent_count;
+    size_t recent_selected;
+    bool showing_recent;
+    bool persist_recent;
 };
 
 typedef struct ApplicationData_s ApplicationData;
@@ -157,6 +164,12 @@ void render_status_bar(ApplicationData *app_data);
 void render(ApplicationData *app_data);
 
 void render_window(ApplicationData *app_data, WindowData *win_data);
+
+void load_recent_traces(ApplicationData *app_data);
+void record_recent_trace(ApplicationData *app_data, const char *path);
+void free_recent_traces(ApplicationData *app_data);
+void render_recent_traces(ApplicationData *app_data);
+void recent_trace_input(ApplicationData *app_data, int ch);
 
 void move_visible_instruction(WindowData *win_data, bool forward, uint64_t count);
 

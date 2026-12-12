@@ -22,7 +22,7 @@ def check(condition, message):
 def main():
     binary = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory(prefix="izumi-cli-") as temp:
-        env = dict(os.environ, HOME=temp, TERM="xterm")
+        env = dict(os.environ, HOME=temp, XDG_STATE_HOME=str(Path(temp) / "state"), TERM="xterm")
         for option, expected in [("--help", b"Usage:"), ("-h", b"Usage:"),
                                  ("--version", b"izumi "), ("-v", b"izumi ")]:
             result = subprocess.run([binary, option], capture_output=True, env=env, timeout=5)
@@ -84,6 +84,26 @@ def main():
                   "sanitizer diagnostic in terminal output")
             check(b"No result" not in output,
                   "CLI trace was not loaded into the focused panel after config-created panels")
+        finally:
+            if process.poll() is None:
+                process.kill()
+            process.wait(timeout=5)
+            os.close(master)
+        master, slave = pty.openpty()
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+        process = subprocess.Popen([binary], stdin=slave, stdout=slave, stderr=slave,
+                                   env=env, start_new_session=True,
+                                   preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0))
+        os.close(slave)
+        output.clear()
+        try:
+            drain_until(b"Empty rows")
+            os.write(master, b":recent\n")
+            drain_until(b"Recent traces")
+            os.write(master, b"\n")
+            drain_until(b"nop")
+            os.write(master, b":quit\n")
+            check(process.wait(timeout=5) == 0, "could not quit after reopening a recent trace")
         finally:
             if process.poll() is None:
                 process.kill()

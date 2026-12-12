@@ -161,6 +161,7 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:quit` | Quit        |
 | `:open (path)`    | Open a file on the current panel |
 | `:o (path)`    | Open a file on the current panel |
+| `:recent` | Choose one of the ten most recently opened primary traces |
 | `:attach (path)` | Merge another trace's lanes into the focused open panel |
 | `:at (path)` | Merge another trace's lanes into the focused open panel |
 | `:findpc 0x(address)` | Search and go to the first appearance of the address |
@@ -188,6 +189,13 @@ Paths passed to `:open`/`:o` and `:attach`/`:at` support `~/…` using `$HOME`
 and `~username/…` using that user's home directory. Autocomplete uses the same
 expansion. Unknown users and unavailable HOME directories return a file error
 and no completion suggestion; usernames are never silently truncated.
+
+`:recent` lists up to ten primary traces opened on the command line or
+with `:open`, most recent first. Use Up/Down (or `j`/`k`) to select, Enter
+to open the selection in the focused panel, or Esc to close the list.
+Paths are stored locally in `$XDG_STATE_HOME/izumi/recent`
+(default: `$HOME/.local/state/izumi/recent`). If the state directory is
+unavailable, Izumi still remembers traces opened during that run.
 
 > [!NOTE]
 > The `:set` commands are not persistent, so you will need to set them again on the next run.
