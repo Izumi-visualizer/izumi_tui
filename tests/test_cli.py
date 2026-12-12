@@ -29,7 +29,12 @@ def main():
             check(result.returncode == 0 and expected in result.stdout, option)
         trace = Path(temp) / "trace.log"
         trace.write_text("Kanata\t0004\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\n"
-                         "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n")
+                         "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n"
+                         "I\t1\t1\t0\nL\t1\t0\t0x20: add\nS\t1\t0\tF\nC\t1\nR\t1\t1\t0\n")
+        other = Path(temp) / "other.log"
+        other.write_text("Kanata\t0004\nC=\t50\nI\t4\t4\t0\nL\t4\t0\t0x10: nop\n"
+                         "S\t4\t0\tF\nC\t1\nR\t4\t0\t0\n"
+                         "I\t5\t5\t0\nL\t5\t0\t0x30: sub\nS\t5\t0\tF\nC\t1\nR\t5\t1\t0\n")
         config = Path(temp) / ".config" / "izumi"
         config.mkdir(parents=True)
         (config / "config").write_text("newpanel\n")
@@ -66,6 +71,10 @@ def main():
             os.kill(process.pid, signal.SIGWINCH)
             os.write(master, b":findinst nop\n:set show_empty_rows off\n")
             drain_until(b"off")
+            os.write(master, b":panelcmd k\n:open " + os.fsencode(other) + b"\n")
+            drain_until(b"other.log")
+            os.write(master, b":finddivergence\n")
+            drain_until(b"First PC divergence")
             os.write(master, b":quit\n")
             while process.poll() is None:
                 if select.select([master], [], [], 0.1)[0]:

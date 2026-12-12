@@ -61,6 +61,7 @@ void new_window(ApplicationData *app_data) {
     win_data->first_instruction = 0;
     win_data->first_subrow = 0;
     win_data->first_cycle = 0;
+    win_data->reveal_jump_row = false;
 
     win_data->tables_array = malloc(sizeof(InstructionTableArray));
     win_data->tables_array->qtty_tables = 0;
@@ -198,6 +199,7 @@ void init_application(ApplicationData *app_data) {
     app_data->quit_requested = false;
 
     app_data->error = NO_ERROR;
+    app_data->status_notice = NULL;
 
     execute_config_commands(app_data, read_config_file(get_config_path()));
 }
@@ -527,9 +529,12 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
         VisibleInstruction *visible = calloc(budget+1, sizeof(*visible));
         uint64_t used = 0, count = 0;
         uint64_t index = win_data->first_instruction;
+        if (win_data->reveal_jump_row && win_data->revealed_instruction != index)
+            win_data->reveal_jump_row = false;
         while (used < budget) {
+            bool reveal = count == 0 && win_data->reveal_jump_row;
             if (!app_data->config.show_empty_rows &&
-                !visible_instruction(win_data, &index, true)) break;
+                !reveal && !visible_instruction(win_data, &index, true)) break;
             if (count == 0 && index != win_data->first_instruction) {
                 win_data->first_instruction = index;
                 win_data->first_subrow = 0;
@@ -698,9 +703,16 @@ void render_status_bar(ApplicationData *app_data) {
     /* The error message is printed over this, so skip it then. */
     if (app_data->mode == NORMAL && app_data->error == NO_ERROR) {
         printw(" ");
-        printw(_("Empty rows: %s"),
-               app_data->config.show_empty_rows ? _("on") : _("off"));
+        if (app_data->status_notice != NULL) {
+            print_truncated(stdscr, getmaxy(stdscr)-1, command_col,
+                            _(app_data->status_notice),
+                            getmaxx(stdscr) - 7 - (int)length - command_col);
+        } else {
+            printw(_("Empty rows: %s"),
+                   app_data->config.show_empty_rows ? _("on") : _("off"));
+        }
     }
+    app_data->status_notice = NULL;
     disable_colors_app(app_data, COLOR_STATUS);
 
     if (app_data->mode == COMMAND) {

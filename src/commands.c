@@ -97,6 +97,7 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     app_data->windows[app_data->window_focused]->last_search.pattern = NULL;
     WindowData *window = app_data->windows[app_data->window_focused];
     window->filename = read_file(path, window->tables_array);
+    window->reveal_jump_row = false;
     free(path);
     // Keep the name the user typed even when a symlink or tilde was resolved.
     free(window->filename);
@@ -275,6 +276,72 @@ ErrorKind findpc_cb(ApplicationData *app_data, const char * argv[]) {
 
     app_data->windows[app_data->window_focused]->last_search.data_kind = PC;
 
+    return NO_ERROR;
+}
+
+/* Return the next labelled instruction, skipping unused slots and whole
+ * unallocated tables. Leave its ID in *position for the paired jump. */
+static const Instruction *next_pc(const InstructionTableArray *tables, uint64_t *position) {
+    uint64_t start = *position / 256;
+    for (uint64_t t = start; t < tables->qtty_tables; ++t) {
+        const InstructionTable *table = tables->tables[t];
+        if (table == NULL) continue;
+        for (size_t i = t == start ? *position % 256 : 0; i < 256; ++i) {
+            const Instruction *inst = &table->content[i];
+            if (inst->valid && inst->mem_addr != NULL) {
+                *position = t * 256 + i;
+                return inst;
+            }
+        }
+    }
+    return NULL;
+}
+
+static void show_divergence_row(WindowData *win, uint64_t id) {
+    win->first_instruction = id;
+    win->first_subrow = 0;
+    win->revealed_instruction = id;
+    win->reveal_jump_row = true;
+}
+
+ErrorKind finddivergence_cb(ApplicationData *app, int argc, const char *argv[]) {
+    if (argc > 1) return ERROR_WRONG_AMOUNT_ARGS;
+    uint64_t other = 0;
+    if (argc == 1) {
+        if (!parse_u64(argv[0], &other)) return ERROR_WRONG_ARGS;
+        if (other >= app->windows_qtty) return ERROR_IDX_BIGGER;
+    } else {
+        if (app->windows_qtty != 2) return ERROR_DIVERGENCE_PANEL;
+        other = 1 - app->window_focused;
+    }
+    if (other == app->window_focused) return ERROR_DIVERGENCE_PANEL;
+
+    WindowData *left = app->windows[app->window_focused];
+    WindowData *right = app->windows[other];
+    if (left->tables_array->tables == NULL || right->tables_array->tables == NULL)
+        return ERROR_DIVERGENCE_TRACE;
+
+    uint64_t a = left->first_instruction, b = right->first_instruction;
+    const Instruction *x = next_pc(left->tables_array, &a);
+    const Instruction *y = next_pc(right->tables_array, &b);
+    if (x == NULL || y == NULL) return ERROR_DIVERGENCE_PC;
+
+    while (x != NULL && y != NULL && strcmp(x->mem_addr, y->mem_addr) == 0) {
+        /* When only one side ends, keep its last matching ID as an anchor. */
+        uint64_t next_a = a + 1, next_b = b + 1;
+        x = a == UINT64_MAX ? NULL : next_pc(left->tables_array, &next_a);
+        y = b == UINT64_MAX ? NULL : next_pc(right->tables_array, &next_b);
+        if (x != NULL) a = next_a;
+        if (y != NULL) b = next_b;
+    }
+    if (x == NULL && y == NULL) {
+        app->status_notice = N_("PC sequences match to the end");
+        return NO_ERROR;
+    }
+    show_divergence_row(left, a);
+    show_divergence_row(right, b);
+    app->status_notice = x == NULL || y == NULL ? N_("One PC sequence ends here") :
+        N_("First PC divergence");
     return NO_ERROR;
 }
 

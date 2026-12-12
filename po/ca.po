@@ -112,3 +112,21 @@ msgstr "sí"
 #: src/window.c:647
 msgid "off"
 msgstr "no"
+
+msgid "Select a different panel to compare"
+msgstr "Tria un altre panell per comparar"
+
+msgid "Open traces in both panels"
+msgstr "Obre traces als dos panells"
+
+msgid "No PC to compare in one or both panels"
+msgstr "No hi ha cap PC per comparar en un panell o en tots dos"
+
+msgid "PC sequences match to the end"
+msgstr "Les seqüències de PC coincideixen fins al final"
+
+msgid "One PC sequence ends here"
+msgstr "Una seqüència de PC s’acaba aquí"
+
+msgid "First PC divergence"
+msgstr "Primera divergència de PC"

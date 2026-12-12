@@ -165,6 +165,7 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:at (path)` | Merge another trace's lanes into the focused open panel |
 | `:findpc 0x(address)` | Search and go to the first appearance of the address |
 | `:findinst (instruction)` | Search and go to the first appearance of the instruction |
+| `:finddivergence [panel]` | Compare PC sequences and jump to their first mismatch |
 | `:next` | Next appearance of the last search |
 | `:prev` | Previous appearance of the last search |
 | `:newpanel` | Create a new panel |
@@ -188,6 +189,20 @@ Paths passed to `:open`/`:o` and `:attach`/`:at` support `~/…` using `$HOME`
 and `~username/…` using that user's home directory. Autocomplete uses the same
 expansion. Unknown users and unavailable HOME directories return a file error
 and no completion suggestion; usernames are never silently truncated.
+
+### Comparing two traces
+
+Open two traces and position the top row of each panel at the same event.
+`:finddivergence` compares the recorded PCs from those positions in instruction
+order. Use `:finddivergence <panel>` to select a zero-based comparison panel
+when more than two panels are open. Instruction IDs and cycle numbers can
+differ between the traces, and rows without a PC are skipped. The comparison
+includes recorded PCs for flushed instructions.
+
+At the first different PC, both panels jump to the differing rows. If one
+sequence runs out after a matching prefix, the shorter panel stays at its last
+PC and the longer panel jumps to its first extra PC. If both sequences match
+to the end, the panel positions stay unchanged.
 
 > [!NOTE]
 > The `:set` commands are not persistent, so you will need to set them again on the next run.

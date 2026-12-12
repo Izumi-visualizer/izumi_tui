@@ -110,6 +110,8 @@ struct WindowData_s {
     uint64_t first_instruction;
     uint64_t first_subrow; // Vertical offset inside a tall multi-lane instruction.
     uint64_t first_cycle;
+    bool reveal_jump_row;
+    uint64_t revealed_instruction;
 
     char *filename;
 
@@ -142,6 +144,7 @@ struct ApplicationData_s {
     bool quit_requested;
 
     ErrorKind error;
+    const char *status_notice;
 };
 
 typedef struct ApplicationData_s ApplicationData;

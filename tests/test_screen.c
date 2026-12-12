@@ -380,6 +380,77 @@ static void long_file_names(void) {
     cleanup_app(&app);
 }
 
+static void divergence(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3},
+                           .error = NO_ERROR};
+    CHECK(command(&app, "finddivergence") == ERROR_DIVERGENCE_PANEL);
+    CHECK(command(&app, "finddivergence 0 1") == ERROR_WRONG_AMOUNT_ARGS);
+    CHECK(command(&app, "finddivergence -1") == ERROR_WRONG_ARGS);
+    new_window(&app);
+    new_window(&app);
+    CHECK(command(&app, "finddivergence 1") == ERROR_DIVERGENCE_PANEL);
+    CHECK(command(&app, "finddivergence 2") == ERROR_IDX_BIGGER);
+    CHECK(command(&app, "finddivergence") == ERROR_DIVERGENCE_TRACE);
+    WindowData *a = app.windows[0], *b = app.windows[1];
+
+    get_instruction(a->tables_array, 0);
+    line_of_data(a->tables_array, "L\t0\t0\t0xdead: start");
+    get_instruction(a->tables_array, 256);
+    line_of_data(a->tables_array, "L\t256\t0\t0x10: nop");
+    get_instruction(a->tables_array, 257);
+    line_of_data(a->tables_array, "L\t257\t0\tlabel without PC");
+    get_instruction(a->tables_array, 1024);
+    line_of_data(a->tables_array, "L\t1024\t0\t0x20: add");
+    new_stage(a->tables_array, 10, "S\t1024\t0\tF");
+
+    get_instruction(b->tables_array, 4);
+    CHECK(command(&app, "finddivergence") == ERROR_DIVERGENCE_PC);
+    line_of_data(b->tables_array, "L\t4\t0\t0x10: other disassembly");
+    get_instruction(b->tables_array, 6);
+    line_of_data(b->tables_array, "L\t6\t0\t0x20: add");
+    new_stage(b->tables_array, 40, "S\t6\t0\tF");
+
+    a->first_instruction = 200;
+    a->first_subrow = 1;
+    CHECK(command(&app, "finddivergence") == NO_ERROR);
+    CHECK(a->first_instruction == 200 && a->first_subrow == 1 && b->first_instruction == 0);
+    CHECK(strcmp(app.status_notice, "PC sequences match to the end") == 0);
+    render_status_bar(&app);
+    CHECK(app.status_notice == NULL);
+
+    get_instruction(a->tables_array, 1025);
+    line_of_data(a->tables_array, "L\t1025\t0\t0x30: mul");
+    CHECK(command(&app, "finddivergence") == NO_ERROR);
+    CHECK(a->first_instruction == 1025 && b->first_instruction == 6);
+    CHECK(strcmp(app.status_notice, "One PC sequence ends here") == 0);
+    render(&app);
+    char text[100];
+    CHECK(mvwinnstr(a->win, 1, 0, text, 30) != ERR);
+    CHECK(strstr(text, "1025 0x0000000000000030") != NULL);
+
+    get_instruction(b->tables_array, 7);
+    line_of_data(b->tables_array, "L\t7\t0\t0x40: sub");
+    a->first_instruction = 256;
+    b->first_instruction = 4;
+    a->first_subrow = b->first_subrow = 1;
+    new_window(&app);
+    app.window_focused = 0;
+    CHECK(command(&app, "finddivergence") == ERROR_DIVERGENCE_PANEL);
+    CHECK(command(&app, "finddivergence 1") == NO_ERROR);
+    CHECK(a->first_instruction == 1025 && b->first_instruction == 7);
+    CHECK(a->first_subrow == 0 && b->first_subrow == 0 && app.window_focused == 0);
+    CHECK(app.windows[2]->first_instruction == 0);
+    render(&app);
+    CHECK(mvinnstr(getmaxy(stdscr)-1, 0, text, 70) != ERR);
+    CHECK(strstr(text, "First PC divergence") != NULL);
+    CHECK(mvwinnstr(b->win, 1, 0, text, 30) != ERR);
+    CHECK(strstr(text, "7 0x0000000000000040") != NULL);
+    CHECK(parse_input(&app, 'k'));
+    render(&app);
+    CHECK(a->first_instruction == 1024 && !a->reveal_jump_row);
+    cleanup_app(&app);
+}
+
 int main(void) {
     begin_screen();
     RUN(panel_lifecycle);
@@ -388,6 +459,7 @@ int main(void) {
     RUN(rendering_and_resize);
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
+    RUN(divergence);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

@@ -112,3 +112,21 @@ msgstr ""
 #: src/window.c:647
 msgid "off"
 msgstr ""
+
+msgid "Select a different panel to compare"
+msgstr ""
+
+msgid "Open traces in both panels"
+msgstr ""
+
+msgid "No PC to compare in one or both panels"
+msgstr ""
+
+msgid "PC sequences match to the end"
+msgstr ""
+
+msgid "One PC sequence ends here"
+msgstr ""
+
+msgid "First PC divergence"
+msgstr ""
