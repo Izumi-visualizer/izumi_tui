@@ -36,6 +36,7 @@ enum ErrorKind_e {
     ERROR_DIVERGENCE_PANEL,
     ERROR_DIVERGENCE_TRACE,
     ERROR_DIVERGENCE_PC,
+    ERROR_COMPARISON_INSTRUCTION,
 
     ERRORS_AMOUNT,
     NO_ERROR
@@ -60,6 +61,7 @@ static char *error_msg[ERRORS_AMOUNT] = {
     N_("Select a different panel to compare"),
     N_("Open traces in both panels"),
     N_("No PC to compare in one or both panels"),
+    N_("Position both panels on an instruction"),
 };
 
 #endif

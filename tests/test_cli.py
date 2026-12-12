@@ -75,6 +75,10 @@ def main():
             drain_until(b"other.log")
             os.write(master, b":finddivergence\n")
             drain_until(b"First PC divergence")
+            os.write(master, b":compareinst\n")
+            drain_until(b"Instruction comparison")
+            os.write(master, b"j\x1b")
+            drain_until(b"other.log")
             os.write(master, b":quit\n")
             while process.poll() is None:
                 if select.select([master], [], [], 0.1)[0]:

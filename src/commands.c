@@ -304,22 +304,38 @@ static void show_divergence_row(WindowData *win, uint64_t id) {
     win->reveal_jump_row = true;
 }
 
-ErrorKind finddivergence_cb(ApplicationData *app, int argc, const char *argv[]) {
+static ErrorKind comparison_panel(ApplicationData *app, int argc, const char *argv[],
+                                  uint64_t *other) {
     if (argc > 1) return ERROR_WRONG_AMOUNT_ARGS;
-    uint64_t other = 0;
     if (argc == 1) {
-        if (!parse_u64(argv[0], &other)) return ERROR_WRONG_ARGS;
-        if (other >= app->windows_qtty) return ERROR_IDX_BIGGER;
+        if (!parse_u64(argv[0], other)) return ERROR_WRONG_ARGS;
+        if (*other >= app->windows_qtty) return ERROR_IDX_BIGGER;
     } else {
         if (app->windows_qtty != 2) return ERROR_DIVERGENCE_PANEL;
-        other = 1 - app->window_focused;
+        *other = 1 - app->window_focused;
     }
-    if (other == app->window_focused) return ERROR_DIVERGENCE_PANEL;
+    if (*other == app->window_focused) return ERROR_DIVERGENCE_PANEL;
 
     WindowData *left = app->windows[app->window_focused];
-    WindowData *right = app->windows[other];
+    WindowData *right = app->windows[*other];
     if (left->tables_array->tables == NULL || right->tables_array->tables == NULL)
         return ERROR_DIVERGENCE_TRACE;
+    return NO_ERROR;
+}
+
+ErrorKind compareinst_cb(ApplicationData *app, int argc, const char *argv[]) {
+    uint64_t other;
+    ErrorKind error = comparison_panel(app, argc, argv, &other);
+    if (error != NO_ERROR) return error;
+    return open_instruction_comparison(app, other);
+}
+
+ErrorKind finddivergence_cb(ApplicationData *app, int argc, const char *argv[]) {
+    uint64_t other;
+    ErrorKind error = comparison_panel(app, argc, argv, &other);
+    if (error != NO_ERROR) return error;
+    WindowData *left = app->windows[app->window_focused];
+    WindowData *right = app->windows[other];
 
     uint64_t a = left->first_instruction, b = right->first_instruction;
     const Instruction *x = next_pc(left->tables_array, &a);

@@ -15,6 +15,10 @@
  * Izumi. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
+
 #include <complex.h>
 #include "system_curses.h"
 #include <stdint.h>
@@ -118,6 +122,7 @@ void close_application(ApplicationData *app_data) {
 }
 
 void close_all_panels(ApplicationData *app_data) {
+    app_data->comparison.active = false;
     for (uint64_t i = 0; i < app_data->windows_qtty; i++) {
         if (app_data->windows[i] != NULL) {
             close_window(app_data->windows[i]);
@@ -135,6 +140,7 @@ void close_panel(ApplicationData *app_data, uint64_t panel_id) {
 
         if (panel_id >= app_data->windows_qtty) return;
 
+        app_data->comparison.active = false;
         close_window(app_data->windows[panel_id]);
 
         app_data->windows_qtty--;
@@ -200,6 +206,7 @@ void init_application(ApplicationData *app_data) {
 
     app_data->error = NO_ERROR;
     app_data->status_notice = NULL;
+    app_data->comparison = (InstructionComparison){0};
 
     execute_config_commands(app_data, read_config_file(get_config_path()));
 }
@@ -427,6 +434,145 @@ static Instruction *instruction_at(WindowData *win_data, uint64_t index) {
         index/256 >= tables->qtty_tables || tables->tables[index/256] == NULL)
         return NULL;
     return &tables->tables[index/256]->content[index%256];
+}
+
+ErrorKind open_instruction_comparison(ApplicationData *app, uint64_t other) {
+    InstructionComparison view = {.active = true, .panels = {app->window_focused, other}};
+    for (size_t side = 0; side < 2; ++side) {
+        WindowData *win = app->windows[view.panels[side]];
+        Instruction *inst = instruction_at(win, win->first_instruction);
+        if (inst == NULL || !inst->valid) return ERROR_COMPARISON_INSTRUCTION;
+    }
+    app->comparison = view;
+    return NO_ERROR;
+}
+
+typedef struct {
+    size_t row, offset, height;
+    int widths[2], columns[2];
+} ComparisonPage;
+
+/* Wrap each field by terminal cells. Invalid or nonprinting trace bytes are
+ * displayed as '?' so they cannot move the cursor outside a column. */
+static size_t comparison_text(const ComparisonPage *page, size_t side, const char *text) {
+    int col = 0, width = page->widths[side];
+    size_t row = page->row;
+    mbstate_t state = {0};
+    for (size_t i = 0; text[i] != '\0';) {
+        wchar_t ch;
+        size_t bytes = mbrtowc(&ch, text + i, MB_CUR_MAX, &state);
+        bool invalid = bytes > MB_CUR_MAX;
+        if (invalid) {
+            memset(&state, 0, sizeof(state));
+            bytes = 1;
+        }
+        int cells = invalid ? -1 : wcwidth(ch);
+        bool replace = cells < 1 || cells > width;
+        if (replace) cells = 1;
+        if (col + cells > width) {
+            ++row;
+            col = 0;
+        }
+        if (row >= page->offset && row - page->offset < page->height)
+            mvaddnstr(1 + (int)(row - page->offset), page->columns[side] + col,
+                      replace ? "?" : text + i, replace ? 1 : bytes);
+        col += cells;
+        i += bytes;
+    }
+    return row + 1;
+}
+
+static void comparison_pair(ComparisonPage *page, const char *left, const char *right,
+                            bool highlight) {
+    bool different = highlight && strcmp(left, right) != 0;
+    if (different) attron(A_BOLD);
+    size_t end_left = comparison_text(page, 0, left);
+    size_t end_right = comparison_text(page, 1, right);
+    if (different) attroff(A_BOLD);
+    page->row = end_left > end_right ? end_left : end_right;
+}
+
+static void comparison_body(ApplicationData *app, ComparisonPage *page) {
+    WindowData *windows[2];
+    Instruction *inst[2];
+    char field[2][256];
+    uint64_t origin[2] = {UINT64_MAX, UINT64_MAX};
+    uint64_t count[2];
+    for (size_t side = 0; side < 2; ++side) {
+        windows[side] = app->windows[app->comparison.panels[side]];
+        uint64_t id = windows[side]->first_instruction;
+        inst[side] = instruction_at(windows[side], id);
+        if (inst[side] != NULL && !inst[side]->valid) inst[side] = NULL;
+        count[side] = inst[side] == NULL ? 0 : inst[side]->qtty_stages;
+        for (uint64_t i = 0; i < count[side]; ++i)
+            if (inst[side]->stages[i].cycle < origin[side])
+                origin[side] = inst[side]->stages[i].cycle;
+        snprintf(field[side], sizeof(field[side]), _("Panel %lu / instruction %lu"),
+                 windows[side]->index, id);
+    }
+    comparison_pair(page, field[0], field[1], false);
+    for (size_t side = 0; side < 2; ++side)
+        snprintf(field[side], sizeof(field[side]), "PC: %s",
+                 inst[side] != NULL && inst[side]->mem_addr != NULL ?
+                 inst[side]->mem_addr : _("Unavailable"));
+    comparison_pair(page, field[0], field[1], true);
+    comparison_pair(page,
+                    inst[0] != NULL && inst[0]->instruction != NULL ? inst[0]->instruction : _("Unavailable"),
+                    inst[1] != NULL && inst[1]->instruction != NULL ? inst[1]->instruction : _("Unavailable"),
+                    true);
+    comparison_pair(page, count[0] ? _("Stages (relative cycles)") : _("No stages recorded"),
+                    count[1] ? _("Stages (relative cycles)") : _("No stages recorded"), false);
+
+    uint64_t stages = count[0] > count[1] ? count[0] : count[1];
+    for (uint64_t i = 0; i < stages; ++i) {
+        const char *names[2] = {"", ""};
+        const char *lanes[2] = {"", ""};
+        char lane[2][256];
+        for (size_t side = 0; side < 2; ++side) {
+            field[side][0] = '\0';
+            if (i >= count[side]) continue;
+            const Stage *stage = &inst[side]->stages[i];
+            names[side] = stage->name;
+            lane_label(windows[side], (LaneId){stage->source, stage->lane}, lane[side], sizeof(lane[side]));
+            lanes[side] = lane[side] + 2;
+            uint64_t start = stage->cycle - origin[side];
+            if (stage->open)
+                snprintf(field[side], sizeof(field[side]), _("Start: +%lu  Duration: open"), start);
+            else
+                snprintf(field[side], sizeof(field[side]), _("Start: +%lu  Duration: %lu"), start, stage->duration);
+        }
+        comparison_pair(page, names[0], names[1], true);
+        comparison_pair(page, lanes[0], lanes[1], true);
+        comparison_pair(page, field[0], field[1], true);
+    }
+}
+
+static void render_comparison(ApplicationData *app) {
+    int width = getmaxx(stdscr), height = getmaxy(stdscr);
+    int divider = width / 2;
+    erase();
+    enable_colors_app(app, COLOR_STATUS);
+    print_truncated(stdscr, 0, 0, _("Instruction comparison"), width);
+    if (height > 1)
+        print_truncated(stdscr, height-1, 0, _("Esc: close   Up/Down: scroll"), width-1);
+    disable_colors_app(app, COLOR_STATUS);
+    if (height > 2 && width > 2) {
+        for (int y = 1; y < height-1; ++y) mvaddch(y, divider, ACS_VLINE);
+        ComparisonPage page = {.height = height-2, .offset = app->comparison.offset,
+                               .widths = {divider, width-divider-1},
+                               .columns = {0, divider+1}};
+        enable_colors_app(app, COLOR_TEXT);
+        comparison_body(app, &page);
+        app->comparison.max_offset = page.row > page.height ? page.row-page.height : 0;
+        if (page.offset > app->comparison.max_offset) {
+            app->comparison.offset = page.offset = app->comparison.max_offset;
+            page.row = 0;
+            comparison_body(app, &page);
+        }
+        disable_colors_app(app, COLOR_TEXT);
+    }
+    wnoutrefresh(stdscr);
+    doupdate();
 }
 
 static bool row_has_stages(WindowData *win_data, uint64_t index) {
@@ -742,6 +888,10 @@ void render_status_bar(ApplicationData *app_data) {
 }
 
 void render(ApplicationData *app_data) {
+    if (app_data->comparison.active) {
+        render_comparison(app_data);
+        return;
+    }
     // Stage stdscr (status bar) before the panels: after a resize ncurses
     // clears stdscr, and staging it last would paint that blank screen over
     // the panels until the next keystroke.

@@ -451,6 +451,73 @@ static void divergence(void) {
     cleanup_app(&app);
 }
 
+static void compare_instructions(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3},
+                           .error = NO_ERROR};
+    new_window(&app);
+    new_window(&app);
+    CHECK(command(&app, "compareinst") == ERROR_DIVERGENCE_TRACE);
+    WindowData *a = app.windows[0], *b = app.windows[1];
+    populate(a);
+    populate(b);
+    b->first_instruction = 100;
+    CHECK(command(&app, "compareinst") == ERROR_COMPARISON_INSTRUCTION);
+    CHECK(!app.comparison.active);
+    b->first_instruction = 0;
+    app.window_focused = 0;
+    a->first_subrow = 1;
+    const char *args = "L\t4\t0\t0x30: mul a0, a1 \xff";
+    get_instruction(b->tables_array, 4);
+    line_of_data(b->tables_array, args);
+    new_stage(b->tables_array, 50, "S\t4\t0\tF");
+    new_stage(b->tables_array, 57, "S\t4\t7\tstall");
+    b->first_instruction = 4;
+    CHECK(command(&app, "compareinst 1") == NO_ERROR);
+    render(&app);
+    char text[101];
+    CHECK(mvinnstr(0, 0, text, 90) != ERR);
+    CHECK(strstr(text, "Instruction comparison") != NULL);
+    CHECK(mvinnstr(2, 0, text, 90) != ERR);
+    CHECK(strstr(text, "0x0000000000000010") != NULL);
+    CHECK(strstr(text, "0x0000000000000030") != NULL);
+    CHECK((mvinch(2, 0) & A_BOLD) != 0);
+    CHECK(mvinnstr(3, 51, text, 45) != ERR);
+    CHECK(strstr(text, "mul a0, a1 ?") != NULL);
+    CHECK(mvinnstr(7, 0, text, 90) != ERR);
+    CHECK(strstr(text, "Start: +0") != NULL && strstr(text+51, "Start: +0") != NULL);
+    CHECK(mvinnstr(10, 0, text, 90) != ERR);
+    CHECK(strstr(text, "Start: +0  Duration: 3") != NULL);
+    CHECK(strstr(text+51, "Start: +7  Duration: open") != NULL);
+    CHECK(app.comparison.max_offset == 0);
+    CHECK(parse_input(&app, KEY_DOWN) && app.comparison.offset == 0);
+    CHECK(parse_input(&app, KEY_UP) && app.comparison.offset == 0);
+
+    CHECK(resizeterm(6, 25) == OK);
+    render(&app);
+    CHECK(app.comparison.max_offset > 0);
+    CHECK(parse_input(&app, KEY_DOWN) && app.comparison.offset == 1);
+    CHECK(parse_input(&app, 'k') && app.comparison.offset == 0);
+    CHECK(parse_input(&app, 'j') && app.comparison.offset == 1);
+    CHECK(parse_input(&app, ':') && app.mode == NORMAL);
+    CHECK(resizeterm(2, 2) == OK);
+    CHECK(parse_input(&app, KEY_RESIZE));
+    render(&app);
+    CHECK(resizeterm(30, 100) == OK);
+    render(&app);
+    CHECK(app.comparison.offset == 0);
+    CHECK(parse_input(&app, 27) && !app.comparison.active);
+    CHECK(a->first_instruction == 0 && a->first_subrow == 1 && b->first_instruction == 4);
+    render(&app);
+
+    get_instruction(b->tables_array, 5);
+    b->first_instruction = 5;
+    CHECK(command(&app, "compareinst") == NO_ERROR);
+    render(&app);
+    CHECK(mvinnstr(4, 51, text, 45) != ERR);
+    CHECK(strstr(text, "No stages recorded") != NULL);
+    cleanup_app(&app);
+}
+
 int main(void) {
     begin_screen();
     RUN(panel_lifecycle);
@@ -460,6 +527,7 @@ int main(void) {
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
     RUN(divergence);
+    RUN(compare_instructions);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

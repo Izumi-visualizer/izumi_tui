@@ -127,6 +127,13 @@ struct WindowData_s {
 
 typedef struct WindowData_s WindowData;
 
+typedef struct {
+    bool active;
+    uint64_t panels[2];
+    size_t offset;
+    size_t max_offset;
+} InstructionComparison;
+
 struct ApplicationData_s {
     WindowData **windows;
     uint64_t windows_qtty;
@@ -145,9 +152,12 @@ struct ApplicationData_s {
 
     ErrorKind error;
     const char *status_notice;
+    InstructionComparison comparison;
 };
 
 typedef struct ApplicationData_s ApplicationData;
+
+ErrorKind open_instruction_comparison(ApplicationData *app, uint64_t other);
 
 void new_window(ApplicationData *app_data);
 

@@ -130,3 +130,33 @@ msgstr "Una seqüència de PC s’acaba aquí"
 
 msgid "First PC divergence"
 msgstr "Primera divergència de PC"
+
+msgid "Position both panels on an instruction"
+msgstr "Situa tots dos panells en una instrucció"
+
+#, c-format
+msgid "Panel %lu / instruction %lu"
+msgstr "Panell %lu / instrucció %lu"
+
+msgid "Unavailable"
+msgstr "No disponible"
+
+msgid "Stages (relative cycles)"
+msgstr "Etapes (cicles relatius)"
+
+msgid "No stages recorded"
+msgstr "No hi ha etapes registrades"
+
+#, c-format
+msgid "Start: +%lu  Duration: open"
+msgstr "Inici: +%lu  Durada: oberta"
+
+#, c-format
+msgid "Start: +%lu  Duration: %lu"
+msgstr "Inici: +%lu  Durada: %lu"
+
+msgid "Instruction comparison"
+msgstr "Comparació d’instruccions"
+
+msgid "Esc: close   Up/Down: scroll"
+msgstr "Esc: tanca   Amunt/Avall: desplaça"

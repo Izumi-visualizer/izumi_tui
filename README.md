@@ -166,6 +166,7 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:findpc 0x(address)` | Search and go to the first appearance of the address |
 | `:findinst (instruction)` | Search and go to the first appearance of the instruction |
 | `:finddivergence [panel]` | Compare PC sequences and jump to their first mismatch |
+| `:compareinst [panel]` | Show the top instruction in each panel side by side |
 | `:next` | Next appearance of the last search |
 | `:prev` | Previous appearance of the last search |
 | `:newpanel` | Create a new panel |
@@ -203,6 +204,13 @@ At the first different PC, both panels jump to the differing rows. If one
 sequence runs out after a matching prefix, the shorter panel stays at its last
 PC and the longer panel jumps to its first extra PC. If both sequences match
 to the end, the panel positions stay unchanged.
+
+Use `:compareinst` to inspect the two top instructions side by side. With more
+than two panels, pass the zero-based index of the other panel. The view shows
+the PCs, disassembly, stage lanes, and durations. Each stage start is relative
+to that instruction's earliest recorded stage. Stages are shown in recorded
+order; differing fields on the same row are bold. Scroll with Up/Down (or
+`k`/`j`) and press Esc to return to the same trace positions.
 
 > [!NOTE]
 > The `:set` commands are not persistent, so you will need to set them again on the next run.

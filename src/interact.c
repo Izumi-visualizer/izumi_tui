@@ -31,6 +31,29 @@ bool parse_input(ApplicationData *app_data, int ch) {
     // Terminal resized: nothing to do, the caller re-renders with the new size
     if (ch == KEY_RESIZE) return true;
 
+    if (app_data->comparison.active) {
+        InstructionComparison *view = &app_data->comparison;
+        switch (ch) {
+            case 27: // Escape
+                view->active = false;
+                erase();
+                for (uint64_t i = 0; i < app_data->windows_qtty; ++i)
+                    if (app_data->windows[i]->win != NULL) touchwin(app_data->windows[i]->win);
+                break;
+            case 'j':
+            case KEY_DOWN:
+                if (view->offset < view->max_offset) ++view->offset;
+                break;
+            case 'k':
+            case KEY_UP:
+                if (view->offset > 0) --view->offset;
+                break;
+            default:
+                break;
+        }
+        return true;
+    }
+
     if (app_data->mode == NORMAL) {
         switch (ch) {
             case 'j':
