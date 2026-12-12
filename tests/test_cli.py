@@ -28,7 +28,7 @@ def main():
             result = subprocess.run([binary, option], capture_output=True, env=env, timeout=5)
             check(result.returncode == 0 and expected in result.stdout, option)
         trace = Path(temp) / "trace.log"
-        trace.write_text("Kanata\t0004\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\n"
+        trace.write_text("Kanata\t0004\nC=\t49995\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\n"
                          "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n")
         config = Path(temp) / ".config" / "izumi"
         config.mkdir(parents=True)
@@ -58,7 +58,7 @@ def main():
                 if not data:
                     break
                 output.extend(data)
-            raise AssertionError(f"PTY did not display {marker!r}: {bytes(output)!r}")
+            raise AssertionError(f"PTY did not display {marker!r}: {bytes(output[-2000:])!r}")
 
         try:
             drain_until(b"trace.log")
@@ -66,6 +66,9 @@ def main():
             os.kill(process.pid, signal.SIGWINCH)
             os.write(master, b":findinst nop\n:set show_empty_rows off\n")
             drain_until(b"off")
+            # Every digit changes, so the incremental redraw emits the whole number.
+            os.write(master, b"51l")
+            drain_until(b"50046")
             os.write(master, b":quit\n")
             while process.poll() is None:
                 if select.select([master], [], [], 0.1)[0]:
@@ -89,7 +92,7 @@ def main():
                 process.kill()
             process.wait(timeout=5)
             os.close(master)
-    print("PASS: CLI help/version and PTY startup/resize/quit")
+    print("PASS: CLI help/version and PTY startup/resize/horizontal movement/quit")
 
 
 if __name__ == "__main__":

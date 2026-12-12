@@ -167,6 +167,8 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:findinst (instruction)` | Search and go to the first appearance of the instruction |
 | `:next` | Next appearance of the last search |
 | `:prev` | Previous appearance of the last search |
+| `:gotocycle (cycle)` | Set the first visible cycle in the focused panel |
+| `:autocycle` | Follow the earliest stage in the focused panel's visible rows again |
 | `:newpanel` | Create a new panel |
 | `:panelcmd j` | Select next panel |
 | `:panelcmd k` | Select previous panel |
@@ -203,6 +205,14 @@ shows the current setting. You can also put `set show_empty_rows on` or
 This toggle cannot create rows for instructions absent from the trace's ID
 space: a file containing only sequential IDs for accepted FPU operations has
 no gaps to reveal.
+
+Use `h`/`l` or the left/right arrows to scroll the timeline by one cycle.
+`50l` scrolls by 50 cycles; `H`/`L` scroll by one screen of cycles and also
+accept counts. Horizontal keys move all panels when `:panelsync` is on, using
+each panel's visible width for page moves. The instruction rows stay in place,
+and the chosen cycle stays fixed through vertical scrolling and resize. Use
+`:autocycle` to resume automatic positioning; opening another trace also
+restores it.
 
 > [!IMPORTANT]
 > Information for the `:set color` command

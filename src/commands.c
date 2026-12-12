@@ -101,9 +101,10 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     // Keep the name the user typed even when a symlink or tilde was resolved.
     free(window->filename);
     window->filename = file_basename(file_name);
-    app_data->windows[app_data->window_focused]->first_subrow = 0;
-    app_data->windows[app_data->window_focused]->first_instruction = 0;
-    app_data->windows[app_data->window_focused]->first_cycle = 0;
+    window->first_subrow = 0;
+    window->first_instruction = 0;
+    window->first_cycle = 0;
+    window->cycle_pinned = false;
     return NO_ERROR;
 }
 
@@ -246,6 +247,22 @@ ErrorKind panelsync_cb(ApplicationData *app_data) {
 
 ErrorKind toggleemptyrows_cb(ApplicationData *app_data) {
     app_data->config.show_empty_rows = !app_data->config.show_empty_rows;
+    return NO_ERROR;
+}
+
+ErrorKind gotocycle_cb(ApplicationData *app_data, const char *argv[]) {
+    if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    uint64_t cycle;
+    if (!parse_u64(argv[0], &cycle)) return ERROR_WRONG_ARGS;
+    WindowData *window = app_data->windows[app_data->window_focused];
+    window->first_cycle = cycle;
+    window->cycle_pinned = true;
+    return NO_ERROR;
+}
+
+ErrorKind autocycle_cb(ApplicationData *app_data) {
+    if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    app_data->windows[app_data->window_focused]->cycle_pinned = false;
     return NO_ERROR;
 }
 

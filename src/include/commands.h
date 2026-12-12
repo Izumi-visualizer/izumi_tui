@@ -38,6 +38,8 @@ CommandArglistCallback set_cb;
 CommandNoArgsCallback panelsync_cb;
 CommandNoArgsCallback paneldesync_cb;
 CommandNoArgsCallback toggleemptyrows_cb;
+CommandFixedArglistCallback gotocycle_cb;
+CommandNoArgsCallback autocycle_cb;
 CommandFixedArglistCallback findpc_cb;
 CommandFixedArglistCallback findinst_cb;
 CommandNoArgsCallback next_cb;
@@ -61,6 +63,8 @@ const Command COMMANDS[] = {
     CMD_SUBCOMMAND("panelcmd", PANEL_COMMANDS),
     CMD_ARGLIST("set", set_cb),
     CMD_NO_ARGS("toggleemptyrows", toggleemptyrows_cb),
+    CMD_FIXED_ARGLIST("gotocycle", 1, gotocycle_cb),
+    CMD_NO_ARGS("autocycle", autocycle_cb),
     CMD_NO_ARGS("panelsync", panelsync_cb),
     CMD_NO_ARGS("paneldesync", paneldesync_cb),
     CMD_FIXED_ARGLIST("findpc", 1, findpc_cb),
