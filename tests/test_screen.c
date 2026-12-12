@@ -380,6 +380,101 @@ static void long_file_names(void) {
     cleanup_app(&app);
 }
 
+static void check_details_row(int row, const char *expected) {
+    char text[128];
+    CHECK(mvinnstr(row, 0, text, sizeof(text)-1) != ERR);
+    CHECK(strncmp(text, expected, strlen(expected)) == 0);
+}
+
+static void instruction_details(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3,
+                                       .show_empty_rows = true}, .error = NO_ERROR};
+    parse_input(&app, '\n');
+    CHECK(app.mode == NORMAL && app.error == ERROR_NO_WINDOW);
+    new_window(&app);
+    parse_input(&app, '\n');
+    CHECK(app.mode == NORMAL && app.error == ERROR_NO_INSTRUCTION);
+    new_window(&app);
+    WindowData *win = app.windows[1];
+    populate(win);
+    Instruction *inst = get_instruction(win->tables_array, 0);
+    free(inst->instruction);
+    inst->instruction = strdup("add a0, a1, a2 -- operands and metadata beyond the sidebar \001\xff");
+    inst->stages[1].source = 1;
+    win->lane_sources = malloc(sizeof(char *));
+    win->lane_sources[0] = strdup("fpu.log");
+    win->lane_sources_amount = 1;
+    win->first_subrow = 1;
+    render(&app);
+    CHECK(mvwinch(win->win, 1, 1) & A_REVERSE);
+    CHECK(parse_input(&app, KEY_ENTER));
+    CHECK(app.mode == DETAILS && app.error == NO_ERROR);
+    render(&app);
+    check_details_row(0, "Instruction details");
+    check_details_row(1, "Instruction ID: 0");
+    check_details_row(3, "0x0000000000000010");
+    check_details_row(5, "add a0, a1, a2 -- operands and metadata beyond the sidebar ??");
+    check_details_row(9, "Start: 10  Duration: 3 cycles");
+    check_details_row(11, "fpu.log:7");
+    CHECK(app.details_max_offset == 0);
+    parse_input(&app, KEY_DOWN);
+    CHECK(app.details_offset == 0);
+
+    CHECK(resizeterm(8, 24) == OK);
+    parse_input(&app, KEY_RESIZE);
+    render(&app);
+    check_details_row(5, "add a0, a1, a2 -- opera");
+    check_details_row(6, "nds and metadata beyond");
+    parse_input(&app, KEY_UP);
+    CHECK(app.details_offset == 0);
+    parse_input(&app, KEY_DOWN);
+    CHECK(app.details_offset == 1);
+    parse_input(&app, 'k');
+    CHECK(app.details_offset == 0);
+    parse_input(&app, KEY_NPAGE);
+    CHECK(app.details_offset == 6);
+    parse_input(&app, KEY_PPAGE);
+    CHECK(app.details_offset == 0);
+    parse_input(&app, 'j');
+    parse_input(&app, KEY_NPAGE);
+    parse_input(&app, KEY_PPAGE);
+    CHECK(app.details_offset == 1);
+    for (int i = 0; i < 3; ++i) parse_input(&app, KEY_NPAGE);
+    CHECK(app.details_offset == app.details_max_offset);
+
+    CHECK(resizeterm(2, 10) == OK);
+    render(&app);
+    CHECK(app.mode == DETAILS);
+    CHECK(resizeterm(30, 100) == OK);
+    render(&app);
+    CHECK(app.details_offset == 0);
+    check_details_row(5, "add a0, a1, a2 -- operands and metadata beyond the sidebar ??");
+    parse_input(&app, ':');
+    CHECK(app.mode == DETAILS);
+    CHECK(win->first_instruction == 0 && win->first_subrow == 1 && win->first_cycle == 10);
+    parse_input(&app, 27);
+    render(&app);
+    CHECK(app.mode == NORMAL && app.window_focused == 1);
+    CHECK(win->first_instruction == 0 && win->first_subrow == 1 && win->first_cycle == 10);
+    CHECK(cell(win, 1, 33) == 'F');
+
+    win->first_instruction = 1025;
+    win->first_subrow = 0;
+    parse_input(&app, '\n');
+    render(&app);
+    check_details_row(3, "Unavailable");
+    check_details_row(5, "Unavailable");
+    check_details_row(9, "Start: 14  Duration: open");
+    parse_input(&app, 27);
+    get_instruction(win->tables_array, 31);
+    win->first_instruction = 31;
+    parse_input(&app, '\n');
+    render(&app);
+    check_details_row(6, "No stages recorded");
+    parse_input(&app, 27);
+    cleanup_app(&app);
+}
+
 int main(void) {
     begin_screen();
     RUN(panel_lifecycle);
@@ -388,6 +483,7 @@ int main(void) {
     RUN(rendering_and_resize);
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
+    RUN(instruction_details);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

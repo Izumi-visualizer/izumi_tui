@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: izumi_tui 0.2.1\n"
 "Report-Msgid-Bugs-To: https://github.com/Izumi-visualizer/izumi_tui/issues\n"
-"POT-Creation-Date: 2026-11-09 10:08+0100\n"
+"POT-Creation-Date: 2026-12-12 10:00+0100\n"
 "PO-Revision-Date: 2026-11-05 00:00+0100\n"
 "Last-Translator: Marc Marcos\n"
 "Language-Team: Spanish <es@li.org>\n"
@@ -15,53 +15,57 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/include/error.h:45
+#: src/include/error.h:46
 msgid "Wrong command"
 msgstr "Comando incorrecto"
 
-#: src/include/error.h:46
+#: src/include/error.h:47
 msgid "Empty command"
 msgstr "Comando vacío"
 
-#: src/include/error.h:47
+#: src/include/error.h:48
 msgid "Wrong amount of arguments on the command"
 msgstr "Número incorrecto de argumentos en el comando"
 
-#: src/include/error.h:48
+#: src/include/error.h:49
 msgid "Wrong arguments on the command"
 msgstr "Argumentos incorrectos en el comando"
 
-#: src/include/error.h:49
+#: src/include/error.h:50
 msgid "Command with subcommands empty"
 msgstr "Comando con subcomandos vacío"
 
-#: src/include/error.h:50
+#: src/include/error.h:51
 msgid "Error on execution of command"
 msgstr "Error al ejecutar el comando"
 
-#: src/include/error.h:51
+#: src/include/error.h:52
 msgid "File does not exist"
 msgstr "El fichero no existe"
 
-#: src/include/error.h:52
+#: src/include/error.h:53
 msgid "File is not a file"
 msgstr "La ruta no es un fichero regular"
 
-#: src/include/error.h:53
+#: src/include/error.h:54
 msgid "No window created"
 msgstr "No se ha creado ninguna ventana"
 
-#: src/include/error.h:54
+#: src/include/error.h:55
 msgid "No trace open on the focused panel"
 msgstr "No hay ninguna traza abierta en el panel activo"
 
-#: src/include/error.h:55
+#: src/include/error.h:56
 msgid "No result on the search"
 msgstr "La búsqueda no ha dado resultados"
 
-#: src/include/error.h:56
+#: src/include/error.h:57
 msgid "Index is bigger than array"
 msgstr "El índice supera el tamaño del vector"
+
+#: src/include/error.h:58
+msgid "No instruction on the top row"
+msgstr "No hay ninguna instrucción en la fila superior"
 
 #: src/main.c:32
 #, c-format
@@ -80,35 +84,77 @@ msgstr ""
 "  -h, --help     muestra esta ayuda y sale\n"
 "  -v, --version  muestra la información de la versión y sale\n"
 
-#: src/window.c:266
+#: src/window.c:321
 #, c-format
 msgid "Lane %lu"
 msgstr "Carril %lu"
 
-#: src/window.c:551
+#: src/window.c:487
+#, c-format
+msgid "Instruction ID: %lu"
+msgstr "ID de la instrucción: %lu"
+
+#: src/window.c:489
+msgid "PC:"
+msgstr "PC:"
+
+#: src/window.c:490 src/window.c:492
+msgid "Unavailable"
+msgstr "No disponible"
+
+#: src/window.c:491
+msgid "Disassembly:"
+msgstr "Desensamblado:"
+
+#: src/window.c:493
+msgid "Stages:"
+msgstr "Etapas:"
+
+#: src/window.c:493
+msgid "No stages recorded"
+msgstr "No se ha registrado ninguna etapa"
+
+#: src/window.c:501
+#, c-format
+msgid "Start: %lu  Duration: open"
+msgstr "Inicio: %lu  Duración: abierta"
+
+#: src/window.c:503
+#, c-format
+msgid "Start: %lu  Duration: %lu cycles"
+msgstr "Inicio: %lu  Duración: %lu ciclos"
+
+#: src/window.c:514
+msgid "Instruction details"
+msgstr "Detalles de la instrucción"
+
+#: src/window.c:516
+msgid "Esc: close   Up/Down, PgUp/PgDn: scroll"
+msgstr "Esc: cerrar   Flechas, RePág/AvPág: desplazar"
+
+#: src/window.c:714
 #, c-format
 msgid "Timeline %lu at cycle %lu"
 msgstr "Línea temporal %lu, ciclo %lu"
 
-#. TRANSLATORS: name of the mode shown in the status bar.
-#: src/window.c:627
-msgid "NORMAL"
-msgstr "NORMAL"
-
-#. TRANSLATORS: name of the mode shown in the status bar.
-#: src/window.c:631
+#. TRANSLATORS: names of the modes shown in the status bar.
+#: src/window.c:786
 msgid "COMMAND"
 msgstr "COMANDO"
 
-#: src/window.c:646
+#: src/window.c:786
+msgid "NORMAL"
+msgstr "NORMAL"
+
+#: src/window.c:799
 #, c-format
 msgid "Empty rows: %s"
 msgstr "Filas vacías: %s"
 
-#: src/window.c:647
+#: src/window.c:800
 msgid "on"
 msgstr "sí"
 
-#: src/window.c:647
+#: src/window.c:800
 msgid "off"
 msgstr "no"

@@ -22,14 +22,14 @@ def check(condition, message):
 def main():
     binary = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory(prefix="izumi-cli-") as temp:
-        env = dict(os.environ, HOME=temp, TERM="xterm")
+        env = dict(os.environ, HOME=temp, TERM="xterm", LC_ALL="C")
         for option, expected in [("--help", b"Usage:"), ("-h", b"Usage:"),
                                  ("--version", b"izumi "), ("-v", b"izumi ")]:
             result = subprocess.run([binary, option], capture_output=True, env=env, timeout=5)
             check(result.returncode == 0 and expected in result.stdout, option)
         trace = Path(temp) / "trace.log"
         trace.write_text("Kanata\t0004\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\n"
-                         "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n")
+                         "S\t0\t0\tFullStageName\nC\t2\nR\t0\t0\t0\n")
         config = Path(temp) / ".config" / "izumi"
         config.mkdir(parents=True)
         (config / "config").write_text("newpanel\n")
@@ -58,9 +58,18 @@ def main():
                 if not data:
                     break
                 output.extend(data)
-            raise AssertionError(f"PTY did not display {marker!r}: {bytes(output)!r}")
+                check(len(output) <= 1024 * 1024, "excessive terminal output")
+            raise AssertionError(f"PTY did not display {marker!r}: {bytes(output[-1024:])!r}")
 
         try:
+            drain_until(b"trace.log")
+            os.write(master, b"\n")
+            drain_until(b"Start: 0  Duration: 2 cycles")
+            fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 18, 15, 0, 0))
+            os.kill(process.pid, signal.SIGWINCH)
+            os.write(master, b"j")
+            drain_until(b"...")
+            os.write(master, b"\x1b")
             drain_until(b"trace.log")
             fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 18, 70, 0, 0))
             os.kill(process.pid, signal.SIGWINCH)
@@ -89,7 +98,7 @@ def main():
                 process.kill()
             process.wait(timeout=5)
             os.close(master)
-    print("PASS: CLI help/version and PTY startup/resize/quit")
+    print("PASS: CLI help/version and PTY instruction details/resize/quit")
 
 
 if __name__ == "__main__":

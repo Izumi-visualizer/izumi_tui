@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: izumi_tui 0.2.1\n"
 "Report-Msgid-Bugs-To: https://github.com/Izumi-visualizer/izumi_tui/issues\n"
-"POT-Creation-Date: 2026-11-09 10:08+0100\n"
+"POT-Creation-Date: 2026-12-12 10:00+0100\n"
 "PO-Revision-Date: 2026-11-05 00:00+0100\n"
 "Last-Translator: Marc Marcos\n"
 "Language-Team: Catalan <ca@li.org>\n"
@@ -15,53 +15,57 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/include/error.h:45
+#: src/include/error.h:46
 msgid "Wrong command"
 msgstr "Ordre incorrecta"
 
-#: src/include/error.h:46
+#: src/include/error.h:47
 msgid "Empty command"
 msgstr "Ordre buida"
 
-#: src/include/error.h:47
+#: src/include/error.h:48
 msgid "Wrong amount of arguments on the command"
 msgstr "Nombre incorrecte d'arguments a l'ordre"
 
-#: src/include/error.h:48
+#: src/include/error.h:49
 msgid "Wrong arguments on the command"
 msgstr "Arguments incorrectes a l'ordre"
 
-#: src/include/error.h:49
+#: src/include/error.h:50
 msgid "Command with subcommands empty"
 msgstr "Ordre amb subordres buida"
 
-#: src/include/error.h:50
+#: src/include/error.h:51
 msgid "Error on execution of command"
 msgstr "Error en executar l'ordre"
 
-#: src/include/error.h:51
+#: src/include/error.h:52
 msgid "File does not exist"
 msgstr "El fitxer no existeix"
 
-#: src/include/error.h:52
+#: src/include/error.h:53
 msgid "File is not a file"
 msgstr "El camí no és un fitxer normal"
 
-#: src/include/error.h:53
+#: src/include/error.h:54
 msgid "No window created"
 msgstr "No s'ha creat cap finestra"
 
-#: src/include/error.h:54
+#: src/include/error.h:55
 msgid "No trace open on the focused panel"
 msgstr "No hi ha cap traça oberta al panell actiu"
 
-#: src/include/error.h:55
+#: src/include/error.h:56
 msgid "No result on the search"
 msgstr "La cerca no ha donat resultats"
 
-#: src/include/error.h:56
+#: src/include/error.h:57
 msgid "Index is bigger than array"
 msgstr "L'índex supera la mida del vector"
+
+#: src/include/error.h:58
+msgid "No instruction on the top row"
+msgstr "No hi ha cap instrucció a la fila superior"
 
 #: src/main.c:32
 #, c-format
@@ -80,35 +84,77 @@ msgstr ""
 "  -h, --help     mostra aquesta ajuda i surt\n"
 "  -v, --version  mostra la informació de la versió i surt\n"
 
-#: src/window.c:266
+#: src/window.c:321
 #, c-format
 msgid "Lane %lu"
 msgstr "Carril %lu"
 
-#: src/window.c:551
+#: src/window.c:487
+#, c-format
+msgid "Instruction ID: %lu"
+msgstr "ID de la instrucció: %lu"
+
+#: src/window.c:489
+msgid "PC:"
+msgstr "PC:"
+
+#: src/window.c:490 src/window.c:492
+msgid "Unavailable"
+msgstr "No disponible"
+
+#: src/window.c:491
+msgid "Disassembly:"
+msgstr "Desassemblatge:"
+
+#: src/window.c:493
+msgid "Stages:"
+msgstr "Etapes:"
+
+#: src/window.c:493
+msgid "No stages recorded"
+msgstr "No s'ha registrat cap etapa"
+
+#: src/window.c:501
+#, c-format
+msgid "Start: %lu  Duration: open"
+msgstr "Inici: %lu  Durada: oberta"
+
+#: src/window.c:503
+#, c-format
+msgid "Start: %lu  Duration: %lu cycles"
+msgstr "Inici: %lu  Durada: %lu cicles"
+
+#: src/window.c:514
+msgid "Instruction details"
+msgstr "Detalls de la instrucció"
+
+#: src/window.c:516
+msgid "Esc: close   Up/Down, PgUp/PgDn: scroll"
+msgstr "Esc: tanca   Fletxes, RePàg/AvPàg: desplaça"
+
+#: src/window.c:714
 #, c-format
 msgid "Timeline %lu at cycle %lu"
 msgstr "Línia temporal %lu, cicle %lu"
 
-#. TRANSLATORS: name of the mode shown in the status bar.
-#: src/window.c:627
-msgid "NORMAL"
-msgstr "NORMAL"
-
-#. TRANSLATORS: name of the mode shown in the status bar.
-#: src/window.c:631
+#. TRANSLATORS: names of the modes shown in the status bar.
+#: src/window.c:786
 msgid "COMMAND"
 msgstr "ORDRE"
 
-#: src/window.c:646
+#: src/window.c:786
+msgid "NORMAL"
+msgstr "NORMAL"
+
+#: src/window.c:799
 #, c-format
 msgid "Empty rows: %s"
 msgstr "Files buides: %s"
 
-#: src/window.c:647
+#: src/window.c:800
 msgid "on"
 msgstr "sí"
 
-#: src/window.c:647
+#: src/window.c:800
 msgid "off"
 msgstr "no"
