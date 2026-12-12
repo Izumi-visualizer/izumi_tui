@@ -112,3 +112,6 @@ msgstr ""
 #: src/window.c:647
 msgid "off"
 msgstr ""
+
+msgid "Filtered (Esc to clear)"
+msgstr ""

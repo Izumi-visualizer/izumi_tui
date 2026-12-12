@@ -3,6 +3,7 @@ izumi_core_sources = \
     commands.c \
     configure.c \
     files.c \
+    filter.c \
     interact.c \
     window.c \
 		utils.c

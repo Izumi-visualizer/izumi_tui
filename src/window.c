@@ -61,6 +61,7 @@ void new_window(ApplicationData *app_data) {
     win_data->first_instruction = 0;
     win_data->first_subrow = 0;
     win_data->first_cycle = 0;
+    win_data->filtered_ids = NULL;
 
     win_data->tables_array = malloc(sizeof(InstructionTableArray));
     win_data->tables_array->qtty_tables = 0;
@@ -102,6 +103,7 @@ void close_window(WindowData *win_data) {
     }
 
     clear_lane_sources(win_data);
+    clear_instruction_filter(win_data);
     free(win_data->timelines);
 
     free(win_data);
@@ -419,7 +421,7 @@ void print_instruction(ApplicationData *app_data, WindowData *win_data, Configur
     print_instruction_rows(app_data, win_data, config, inst, y, *first_cycle, index, 0, rows);
 }
 
-static Instruction *instruction_at(WindowData *win_data, uint64_t index) {
+Instruction *instruction_at(WindowData *win_data, uint64_t index) {
     InstructionTableArray *tables = win_data->tables_array;
     if (tables == NULL || tables->tables == NULL ||
         index/256 >= tables->qtty_tables || tables->tables[index/256] == NULL)
@@ -435,6 +437,8 @@ static bool row_has_stages(WindowData *win_data, uint64_t index) {
 // Search actual instruction IDs, retaining those IDs for labels and searches.
 // Skip absent table ranges in one step rather than scanning every empty slot.
 static bool visible_instruction(WindowData *win_data, uint64_t *index, bool forward) {
+    if (win_data->filtered_ids != NULL)
+        return filtered_instruction(win_data, index, forward);
     InstructionTableArray *tables = win_data->tables_array;
     if (tables == NULL || tables->tables == NULL || tables->qtty_tables == 0)
         return false;
@@ -494,7 +498,8 @@ void scroll_instruction_rows(WindowData *win_data, bool forward, uint64_t count,
             uint64_t next = win_data->first_instruction;
             if ((forward && next == UINT64_MAX) || (!forward && next == 0)) break;
             next = forward ? next+1 : next-1;
-            if (!show_empty_rows && !visible_instruction(win_data, &next, forward)) break;
+            if ((!show_empty_rows || win_data->filtered_ids != NULL) &&
+                !visible_instruction(win_data, &next, forward)) break;
             win_data->first_instruction = next;
             win_data->first_subrow = forward ? 0 :
                 instruction_height(instruction_at(win_data, next))-1;
@@ -528,7 +533,7 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
         uint64_t used = 0, count = 0;
         uint64_t index = win_data->first_instruction;
         while (used < budget) {
-            if (!app_data->config.show_empty_rows &&
+            if ((!app_data->config.show_empty_rows || win_data->filtered_ids != NULL) &&
                 !visible_instruction(win_data, &index, true)) break;
             if (count == 0 && index != win_data->first_instruction) {
                 win_data->first_instruction = index;
@@ -700,6 +705,9 @@ void render_status_bar(ApplicationData *app_data) {
         printw(" ");
         printw(_("Empty rows: %s"),
                app_data->config.show_empty_rows ? _("on") : _("off"));
+        if (app_data->windows_qtty != 0 &&
+            app_data->windows[app_data->window_focused]->filtered_ids != NULL)
+            printw(" | %s", _("Filtered (Esc to clear)"));
     }
     disable_colors_app(app_data, COLOR_STATUS);
 

@@ -165,6 +165,7 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:at (path)` | Merge another trace's lanes into the focused open panel |
 | `:findpc 0x(address)` | Search and go to the first appearance of the address |
 | `:findinst (instruction)` | Search and go to the first appearance of the instruction |
+| `:filterinst <text> [context]` | Show instructions whose disassembly contains the given text |
 | `:next` | Next appearance of the last search |
 | `:prev` | Previous appearance of the last search |
 | `:newpanel` | Create a new panel |
@@ -188,6 +189,12 @@ Paths passed to `:open`/`:o` and `:attach`/`:at` support `~/…` using `$HOME`
 and `~username/…` using that user's home directory. Autocomplete uses the same
 expansion. Unknown users and unavailable HOME directories return a file error
 and no completion suggestion; usernames are never silently truncated.
+
+`:filterinst vsetvli 2` keeps each case-sensitive match plus two recorded
+instructions before and after it. Use a single token for the search text.
+Instruction IDs and cycle numbers are unchanged. Scrolling and searches stay
+within the filtered rows; Esc restores the previous unfiltered position.
+Opening or attaching a trace clears the focused panel's filter.
 
 > [!NOTE]
 > The `:set` commands are not persistent, so you will need to set them again on the next run.

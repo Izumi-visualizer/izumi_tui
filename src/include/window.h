@@ -110,6 +110,11 @@ struct WindowData_s {
     uint64_t first_instruction;
     uint64_t first_subrow; // Vertical offset inside a tall multi-lane instruction.
     uint64_t first_cycle;
+    uint64_t *filtered_ids;
+    size_t filtered_count;
+    uint64_t unfiltered_instruction;
+    uint64_t unfiltered_subrow;
+    uint64_t unfiltered_cycle;
 
     char *filename;
 
@@ -157,6 +162,10 @@ void render_status_bar(ApplicationData *app_data);
 void render(ApplicationData *app_data);
 
 void render_window(ApplicationData *app_data, WindowData *win_data);
+
+Instruction *instruction_at(WindowData *win_data, uint64_t index);
+bool filtered_instruction(WindowData *win_data, uint64_t *index, bool forward);
+void clear_instruction_filter(WindowData *win_data);
 
 void move_visible_instruction(WindowData *win_data, bool forward, uint64_t count);
 

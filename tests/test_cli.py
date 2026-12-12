@@ -66,7 +66,9 @@ def main():
             os.kill(process.pid, signal.SIGWINCH)
             os.write(master, b":findinst nop\n:set show_empty_rows off\n")
             drain_until(b"off")
-            os.write(master, b":quit\n")
+            os.write(master, b":filterinst nop\n")
+            drain_until(b"Filtered (Esc to clear)")
+            os.write(master, b"\x1b:quit\n")
             while process.poll() is None:
                 if select.select([master], [], [], 0.1)[0]:
                     try:

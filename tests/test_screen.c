@@ -380,6 +380,67 @@ static void long_file_names(void) {
     cleanup_app(&app);
 }
 
+static void instruction_filter(void) {
+    ApplicationData app = {.config = {.show_empty_rows = true, .bar_offset = 32,
+                                      .stage_width = 3}, .error = NO_ERROR};
+    CHECK(command(&app, "filterinst add") == ERROR_NO_WINDOW);
+    parse_input(&app, 27);
+    new_window(&app);
+    WindowData *win = app.windows[0];
+    CHECK(command(&app, "filterinst add") == ERROR_NO_TRACE_OPEN);
+    CHECK(command(&app, "filterinst") == ERROR_WRONG_AMOUNT_ARGS);
+    CHECK(command(&app, "filterinst add -1") == ERROR_WRONG_ARGS);
+    populate(win);
+    line_of_data(win->tables_array, "L\t1025\t0\t0x30: mul a2");
+    win->first_subrow = 1;
+    render(&app);
+    CHECK(command(&app, "filterinst mul") == NO_ERROR);
+    CHECK(win->first_instruction == 1025 && win->first_subrow == 0);
+    render(&app);
+    char text[100];
+    CHECK(mvwinnstr(win->win, 1, 0, text, 30) != ERR);
+    CHECK(strstr(text, "1025 0x0000000000000030") != NULL);
+    CHECK(mvwinnstr(win->win, 3, 0, text, 30) != ERR);
+    CHECK(strstr(text, "add") == NULL);
+    CHECK(mvinnstr(getmaxy(stdscr)-1, 0, text, 80) != ERR);
+    CHECK(strstr(text, "Filtered") != NULL);
+    CHECK(command(&app, "filterinst unknown") == ERROR_NO_RESULT);
+    CHECK(command(&app, "findinst add") == ERROR_NO_RESULT);
+    CHECK(command(&app, "filterinst mul 1") == NO_ERROR);
+    CHECK(win->filtered_count == 2 && win->filtered_ids[0] == 256);
+    CHECK(parse_input(&app, 'k') && win->first_instruction == 256);
+    CHECK(parse_input(&app, KEY_NPAGE) && win->first_instruction == 1025);
+    CHECK(command(&app, "findinst mul") == NO_ERROR);
+    CHECK(command(&app, "prev") == ERROR_NO_RESULT);
+    CHECK(command(&app, "filterinst add 18446744073709551615") == NO_ERROR);
+    CHECK(win->filtered_count == 3 && win->filtered_ids[0] == 0);
+    CHECK(command(&app, "filterinst add") == NO_ERROR);
+    CHECK(win->first_instruction == 256 && win->filtered_count == 2);
+    CHECK(parse_input(&app, 27) && win->filtered_ids == NULL);
+    CHECK(win->first_instruction == 0 && win->first_subrow == 1 && win->first_cycle == 10);
+    /* A search must skip a hidden instruction that has the same opcode. */
+    get_instruction(win->tables_array, 128);
+    line_of_data(win->tables_array, "L\t128\t0\t0x15: add a3");
+    CHECK(command(&app, "filterinst a0") == NO_ERROR);
+    CHECK(win->filtered_count == 1 && win->filtered_ids[0] == 0);
+    CHECK(command(&app, "findinst add") == NO_ERROR);
+    CHECK(command(&app, "next") == ERROR_NO_RESULT);
+    parse_input(&app, 27);
+    free(get_instruction(win->tables_array, 256)->instruction);
+    get_instruction(win->tables_array, 256)->instruction = strdup("nop a0");
+    get_instruction(win->tables_array, 512);
+    line_of_data(win->tables_array, "L\t512\t0\t0x25: add a3");
+    free(get_instruction(win->tables_array, 1025)->instruction);
+    get_instruction(win->tables_array, 1025)->instruction = strdup("add a0");
+    CHECK(command(&app, "filterinst a0") == NO_ERROR);
+    CHECK(win->filtered_count == 3 && win->filtered_ids[2] == 1025);
+    CHECK(command(&app, "findinst add") == NO_ERROR);
+    CHECK(command(&app, "next") == NO_ERROR && win->first_instruction == 1025);
+    CHECK(command(&app, "prev") == NO_ERROR && win->first_instruction == 0);
+    CHECK(command(&app, "filterinst a3") == NO_ERROR && win->first_instruction == 128);
+    cleanup_app(&app);
+}
+
 int main(void) {
     begin_screen();
     RUN(panel_lifecycle);
@@ -388,6 +449,7 @@ int main(void) {
     RUN(rendering_and_resize);
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
+    RUN(instruction_filter);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

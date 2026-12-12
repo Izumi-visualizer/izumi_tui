@@ -33,6 +33,10 @@ bool parse_input(ApplicationData *app_data, int ch) {
 
     if (app_data->mode == NORMAL) {
         switch (ch) {
+            case 27:
+                if (app_data->windows_qtty != 0)
+                    clear_instruction_filter(app_data->windows[app_data->window_focused]);
+                break;
             case 'j':
             case KEY_DOWN:
             case 'k':
@@ -43,7 +47,7 @@ bool parse_input(ApplicationData *app_data, int ch) {
                     bool forward = ch == 'j' || ch == KEY_DOWN;
                     uint64_t count = app_data->number == 0 ? 1 : app_data->number;
                     win->first_subrow = 0;
-                    if (!app_data->config.show_empty_rows)
+                    if (!app_data->config.show_empty_rows || win->filtered_ids != NULL)
                         move_visible_instruction(win, forward, count);
                     else if (forward)
                         win->first_instruction += count > UINT64_MAX-win->first_instruction ?
