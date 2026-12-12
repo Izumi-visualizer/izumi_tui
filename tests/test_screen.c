@@ -343,6 +343,52 @@ static void marker_delta(void) {
     cleanup_app(&app);
 }
 
+static void last_visible_cycle(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3,
+                                       .show_empty_rows = false}};
+    new_window(&app);
+    WindowData *win = app.windows[0];
+    populate(win);
+    char text[16];
+
+    // At width 60, the last grid cell starts at 57, before the border at 59.
+    CHECK(resizeterm(30, 60) == OK);
+    render_window(&app, win);
+    CHECK(mvwinnstr(win->win, 0, 54, text, 4) != ERR);
+    CHECK(strcmp(text, "16 v") == 0);
+    // An extra separator column does not introduce another cycle.
+    CHECK(resizeterm(30, 62) == OK);
+    render_window(&app, win);
+    CHECK(cell(win, 0, 57) == 'v' && cell(win, 0, 61) != 'v');
+    // At the next width the first cell of cycle 17 is visible.
+    CHECK(resizeterm(30, 63) == OK);
+    render_window(&app, win);
+    CHECK(mvwinnstr(win->win, 0, 58, text, 4) != ERR);
+    CHECK(strcmp(text, "17 v") == 0);
+
+    // Only one cycle fits; the first label serves both ends.
+    CHECK(resizeterm(30, 38) == OK);
+    render_window(&app, win);
+    CHECK(mvwinnstr(win->win, 0, 33, text, 4) != ERR);
+    CHECK(strcmp(text, "v 10") == 0);
+    // When the two markers are close, the last label fits to its right.
+    app.config.stage_width = 4;
+    CHECK(resizeterm(30, 43) == OK);
+    render_window(&app, win);
+    CHECK(mvwinnstr(win->win, 0, 38, text, 4) != ERR);
+    CHECK(strcmp(text, "v 11") == 0);
+    // When the first cycle is near the numeric limit, the last can't wrap.
+    close_all_panels(&app);
+    new_window(&app);
+    win = app.windows[0];
+    win->first_cycle = UINT64_MAX - 1;
+    CHECK(resizeterm(30, 100) == OK);
+    render_window(&app, win);
+    CHECK(cell(win, 0, 38) != 'v');
+    CHECK(resizeterm(30, 100) == OK);
+    cleanup_app(&app);
+}
+
 static void long_file_names(void) {
     ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3,
                                        .show_empty_rows = false}, .error = NO_ERROR};
@@ -414,6 +460,7 @@ int main(void) {
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
     RUN(marker_delta);
+    RUN(last_visible_cycle);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);
