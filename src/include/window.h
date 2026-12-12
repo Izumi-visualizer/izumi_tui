@@ -159,6 +159,7 @@ void render(ApplicationData *app_data);
 void render_window(ApplicationData *app_data, WindowData *win_data);
 
 void move_visible_instruction(WindowData *win_data, bool forward, uint64_t count);
+bool jump_flush_burst(WindowData *win_data, bool forward);
 
 void scroll_instruction_rows(WindowData *win_data, bool forward, uint64_t count,
                              bool show_empty_rows);

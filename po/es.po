@@ -112,3 +112,6 @@ msgstr "sí"
 #: src/window.c:647
 msgid "off"
 msgstr "no"
+
+msgid "No flush burst in that direction"
+msgstr "No hay ningún vaciado del cauce en esa dirección"

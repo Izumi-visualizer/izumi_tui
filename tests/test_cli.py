@@ -28,8 +28,11 @@ def main():
             result = subprocess.run([binary, option], capture_output=True, env=env, timeout=5)
             check(result.returncode == 0 and expected in result.stdout, option)
         trace = Path(temp) / "trace.log"
-        trace.write_text("Kanata\t0004\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\n"
-                         "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n")
+        flushes = {10: "burst_one", 20: "squashxyz"}
+        trace.write_text("Kanata\t0004\n" + "".join(
+            f"I\t{i}\t{i}\t0\nL\t{i}\t0\t0x{i+16:x}: {flushes.get(i, 'nop')}\n"
+            f"S\t{i}\t0\tF\nC\t2\nR\t{i}\t{i}\t{int(i in flushes)}\n"
+            for i in range(21)))
         config = Path(temp) / ".config" / "izumi"
         config.mkdir(parents=True)
         (config / "config").write_text("newpanel\n")
@@ -66,6 +69,10 @@ def main():
             os.kill(process.pid, signal.SIGWINCH)
             os.write(master, b":findinst nop\n:set show_empty_rows off\n")
             drain_until(b"off")
+            for command, label in [(b"nextflush", b"burst_one"), (b"nextflush", b"squashxyz"),
+                                   (b"prevflush", b"burst_one")]:
+                os.write(master, b":" + command + b"\n")
+                drain_until(label)
             os.write(master, b":quit\n")
             while process.poll() is None:
                 if select.select([master], [], [], 0.1)[0]:

@@ -42,6 +42,8 @@ CommandFixedArglistCallback findpc_cb;
 CommandFixedArglistCallback findinst_cb;
 CommandNoArgsCallback next_cb;
 CommandNoArgsCallback prev_cb;
+CommandNoArgsCallback nextflush_cb;
+CommandNoArgsCallback prevflush_cb;
 CommandNoArgsCallback quit_cb;
 CommandArglistCallback createtimeline_cb;
 CommandFixedArglistCallback removetimeline_cb;
@@ -67,6 +69,8 @@ const Command COMMANDS[] = {
     CMD_FIXED_ARGLIST("findinst", 1, findinst_cb),
     CMD_NO_ARGS("next", next_cb),
     CMD_NO_ARGS("prev", prev_cb),
+    CMD_NO_ARGS("nextflush", nextflush_cb),
+    CMD_NO_ARGS("prevflush", prevflush_cb),
     CMD_ALIAS("q", "quit"),
     CMD_NO_ARGS("quit", quit_cb),
     CMD_ALIAS("ctime", "createtimeline"),
