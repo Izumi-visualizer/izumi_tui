@@ -29,7 +29,7 @@ static void panel_lifecycle(void) {
     new_window(&app);
     new_window(&app);
     CHECK(app.windows_qtty == 2 && app.window_focused == 1);
-    CHECK(app.windows[0]->height == 29 && app.windows[1]->height == 14);
+    CHECK(app.windows[0]->height == 29 && app.windows[1]->height == 15);
     close_panel(&app, 0);
     CHECK(app.windows_qtty == 1 && app.window_focused == 0 && app.windows[0]->index == 0);
     new_window(&app);
@@ -262,8 +262,10 @@ static void rendering_and_resize(void) {
     render(&app);
     for (unsigned i = 0; i < 5; ++i) new_window(&app);
     render(&app);
-    for (uint64_t i = 0; i < app.windows_qtty; ++i)
-        CHECK(app.windows[i]->height >= 1 && app.windows[i]->win != NULL);
+    for (uint64_t i = 0; i < app.windows_qtty; ++i) {
+        CHECK(app.windows[i]->win != NULL);
+        CHECK(app.windows[i]->height == (i == app.window_focused ? 1 : 0));
+    }
     CHECK(resizeterm(30, 100) == OK);
     cleanup_app(&app);
 }
@@ -380,6 +382,85 @@ static void long_file_names(void) {
     cleanup_app(&app);
 }
 
+static void panel_sizes(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3,
+                                      .show_empty_rows = true}, .error = NO_ERROR};
+    CHECK(command(&app, "maximize") == ERROR_NO_WINDOW);
+    CHECK(command(&app, "resizepanel 60") == ERROR_NO_WINDOW);
+    CHECK(command(&app, "newpanel") == NO_ERROR);
+    WindowData *top = app.windows[0];
+    top->filename = strdup("reference");
+    render(&app);
+    CHECK(top->height == 29);
+    CHECK(command(&app, "maximize") == NO_ERROR && !app.panel_maximized);
+    CHECK(command(&app, "resizepanel 60") == NO_ERROR && app.sized_panel == NULL);
+    CHECK(command(&app, "newpanel") == NO_ERROR);
+    WindowData *second = app.windows[1];
+    second->filename = strdup("comparison");
+    top->first_instruction = 100;
+    second->first_instruction = 200;
+    CHECK(command(&app, "maximize junk") == ERROR_WRONG_AMOUNT_ARGS);
+    CHECK(command(&app, "resizepanel") == ERROR_WRONG_AMOUNT_ARGS);
+    CHECK(command(&app, "resizepanel 0") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "resizepanel 100") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "resizepanel abc") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "resizepanel 70") == NO_ERROR);
+    render(&app);
+    CHECK(top->height == 9 && second->height == 20 && second->y == 9);
+    CHECK(getbegy(second->win) == 9 && getmaxy(second->win) == 20);
+    CHECK((mvwinch(curscr, 0, 1) & A_CHARTEXT) == 'r');
+    CHECK((mvwinch(curscr, 9, 1) & A_CHARTEXT) == 'c');
+
+    CHECK(command(&app, "maximize") == NO_ERROR);
+    render(&app);
+    CHECK(top->height == 0 && second->height == 29 && second->y == 0);
+    CHECK((mvwinch(curscr, 0, 1) & A_CHARTEXT) == 'c');
+    CHECK((mvwinch(curscr, 9, 1) & A_CHARTEXT) != 'c');
+    CHECK((mvwinch(curscr, 29, 1) & A_CHARTEXT) == 'N');
+    CHECK(top->first_instruction == 100 && second->first_instruction == 200);
+    CHECK(command(&app, "panelsync") == NO_ERROR);
+    parse_input(&app, KEY_NPAGE);
+    CHECK(top->first_instruction == 113 && second->first_instruction == 213);
+    parse_input(&app, KEY_PPAGE);
+    CHECK(top->first_instruction == 100 && second->first_instruction == 200);
+
+    CHECK(command(&app, "panelcmd k") == NO_ERROR);
+    render(&app);
+    CHECK(top->height == 29 && second->height == 0);
+    CHECK((mvwinch(curscr, 0, 1) & A_CHARTEXT) == 'r');
+    CHECK(resizeterm(21, 100) == OK);
+    render(&app);
+    CHECK(top->height == 20);
+    CHECK(command(&app, "maximize") == NO_ERROR);
+    render(&app);
+    CHECK(top->height == 6 && second->height == 14 && second->y == 6);
+    CHECK(top->first_instruction == 100 && second->first_instruction == 200);
+
+    new_window(&app);
+    WindowData *third = app.windows[2];
+    render(&app);
+    CHECK(top->height == 4 && second->height == 12 && third->y == 16 && third->height == 4);
+    CHECK(command(&app, "resizepanel 1") == NO_ERROR);
+    render(&app);
+    CHECK(third->height == 4 && third->y == 16 && top->height == 8);
+    CHECK(command(&app, "resizepanel equal") == NO_ERROR);
+    render(&app);
+    CHECK(top->height == 6 && second->height == 7 && third->height == 7);
+    CHECK(command(&app, "resizepanel 60") == NO_ERROR);
+    CHECK(command(&app, "maximize") == NO_ERROR);
+    CHECK(command(&app, "closepanel") == NO_ERROR && app.sized_panel == NULL);
+    render(&app);
+    CHECK(second->height == 20 && top->height == 0);
+    CHECK(command(&app, "resizepanel 30") == NO_ERROR);
+    CHECK(command(&app, "closepanel 0") == NO_ERROR);
+    CHECK(!app.panel_maximized && app.sized_panel == NULL);
+    CHECK(command(&app, "closeallpanels") == NO_ERROR);
+    render(&app);
+    CHECK((mvwinch(curscr, 0, 1) & A_CHARTEXT) == ' ');
+    CHECK(resizeterm(30, 100) == OK);
+    cleanup_app(&app);
+}
+
 int main(void) {
     begin_screen();
     RUN(panel_lifecycle);
@@ -388,6 +469,7 @@ int main(void) {
     RUN(rendering_and_resize);
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
+    RUN(panel_sizes);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

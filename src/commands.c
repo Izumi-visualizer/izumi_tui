@@ -46,6 +46,30 @@ ErrorKind newpanel_cb(ApplicationData *app_data) {
     return NO_ERROR;
 }
 
+ErrorKind maximize_cb(ApplicationData *app_data) {
+    if (app_data->windows_qtty == 0) return ERROR_NO_WINDOW;
+    if (app_data->windows_qtty > 1)
+        app_data->panel_maximized = !app_data->panel_maximized;
+    return NO_ERROR;
+}
+
+ErrorKind resizepanel_cb(ApplicationData *app_data, const char *argv[]) {
+    if (app_data->windows_qtty == 0) return ERROR_NO_WINDOW;
+    if (strcmp(argv[0], "equal") == 0) {
+        app_data->sized_panel = NULL;
+        return NO_ERROR;
+    }
+
+    uint64_t percent;
+    if (!parse_u64(argv[0], &percent) || percent == 0 || percent >= 100)
+        return ERROR_WRONG_ARGS;
+    if (app_data->windows_qtty > 1) {
+        app_data->sized_panel = app_data->windows[app_data->window_focused];
+        app_data->panel_percent = percent;
+    }
+    return NO_ERROR;
+}
+
 ErrorKind closepanel_cb(ApplicationData *app_data, const int argc, const char * argv[]) {
     uint64_t panel_id;
     if (argc > 1) return ERROR_WRONG_AMOUNT_ARGS;

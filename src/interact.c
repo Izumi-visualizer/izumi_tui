@@ -61,8 +61,12 @@ bool parse_input(ApplicationData *app_data, int ch) {
                     if (!app_data->windows_synced && i != app_data->window_focused) continue;
                     WindowData *win = app_data->windows[i];
                     uint64_t count = app_data->number == 0 ? 1 : app_data->number;
-                    if (ch == KEY_NPAGE || ch == KEY_PPAGE)
-                        count = win->height > 3 ? win->height-3 : 1;
+                    if (ch == KEY_NPAGE || ch == KEY_PPAGE) {
+                        uint64_t height = win->height;
+                        if (height == 0)
+                            height = app_data->windows[app_data->window_focused]->height;
+                        count = height > 3 ? height-3 : 1;
+                    }
                     scroll_instruction_rows(win, ch == 'J' || ch == KEY_NPAGE,
                         count, app_data->config.show_empty_rows);
                 }

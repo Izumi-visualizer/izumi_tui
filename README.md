@@ -168,6 +168,9 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:next` | Next appearance of the last search |
 | `:prev` | Previous appearance of the last search |
 | `:newpanel` | Create a new panel |
+| `:maximize` | Toggle fullscreen for the focused panel, keeping the status line and restoring the split afterward |
+| `:resizepanel <percent>` | Give the focused panel a share of the available rows in the split view, from 1 to 99 |
+| `:resizepanel equal` | Restore equal-height panels |
 | `:panelcmd j` | Select next panel |
 | `:panelcmd k` | Select previous panel |
 | `:closepanel` | Close focused panel |
@@ -233,6 +236,16 @@ no gaps to reveal.
 > - `cyan`
 >
 > The `<bold>` option is optional. If you want to set a color to bold, just add `bold` at the end of the command.
+
+### Panel sizes
+
+With multiple panels open, `:resizepanel 70` gives the focused panel 70% of
+the rows above the status bar. The other panels split the remaining rows.
+Izumi keeps that ratio when you resize the terminal, leaving room for the
+other panels where possible. Use `:resizepanel equal` to reset the split.
+
+`:maximize` toggles between fullscreen and the current split. You can switch
+the fullscreen panel with `:panelcmd j` or `:panelcmd k`.
 
 ### Keybindings
 

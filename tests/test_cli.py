@@ -32,7 +32,9 @@ def main():
                          "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n")
         config = Path(temp) / ".config" / "izumi"
         config.mkdir(parents=True)
-        (config / "config").write_text("newpanel\n")
+        reference = Path(temp) / "reference.log"
+        reference.write_text(trace.read_text())
+        (config / "config").write_text(f"open {reference}\n")
         master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
         process = subprocess.Popen([binary, str(trace)], stdin=slave, stdout=slave,
@@ -65,7 +67,12 @@ def main():
             fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 18, 70, 0, 0))
             os.kill(process.pid, signal.SIGWINCH)
             os.write(master, b":findinst nop\n:set show_empty_rows off\n")
-            drain_until(b"off")
+            normal_status = b"NORMAL  Empty rows: off"
+            drain_until(normal_status)
+            for command in [b"resizepanel 70", b"maximize", b"panelcmd k",
+                            b"maximize", b"resizepanel equal"]:
+                os.write(master, b":" + command + b"\n")
+                drain_until(normal_status)
             os.write(master, b":quit\n")
             while process.poll() is None:
                 if select.select([master], [], [], 0.1)[0]:

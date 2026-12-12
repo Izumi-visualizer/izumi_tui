@@ -129,6 +129,9 @@ struct ApplicationData_s {
     WindowData **windows;
     uint64_t windows_qtty;
     uint64_t window_focused;
+    bool panel_maximized;
+    WindowData *sized_panel;
+    uint64_t panel_percent;
 
     Configuration config;
 
