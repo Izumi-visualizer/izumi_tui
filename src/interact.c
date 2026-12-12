@@ -31,6 +31,30 @@ bool parse_input(ApplicationData *app_data, int ch) {
     // Terminal resized: nothing to do, the caller re-renders with the new size
     if (ch == KEY_RESIZE) return true;
 
+    if (app_data->mode == SOURCES) {
+        WindowData *window = app_data->windows[app_data->window_focused];
+        uint64_t selected = app_data->source_selected;
+        switch (ch) {
+            case 27: // Escape
+                app_data->mode = NORMAL;
+                werase(stdscr);
+                break;
+            case KEY_UP:
+                if (selected > 0) --app_data->source_selected;
+                break;
+            case KEY_DOWN:
+                if (selected < window->lane_sources_amount) ++app_data->source_selected;
+                break;
+            case ' ':
+                if (selected > 0) {
+                    TraceSource *source = &window->lane_sources[selected-1];
+                    source->hidden = !source->hidden;
+                }
+                break;
+        }
+        return true;
+    }
+
     if (app_data->mode == NORMAL) {
         switch (ch) {
             case 'j':
@@ -128,8 +152,8 @@ bool parse_input(ApplicationData *app_data, int ch) {
                 break;
             case '\n': // Enter
             case KEY_ENTER:
-                app_data->error = run_command(app_data);
                 app_data->mode = NORMAL;
+                app_data->error = run_command(app_data);
                 break;
             case KEY_BACKSPACE: // Backspace
             case 127:

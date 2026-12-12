@@ -22,7 +22,7 @@ def check(condition, message):
 def main():
     binary = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory(prefix="izumi-cli-") as temp:
-        env = dict(os.environ, HOME=temp, TERM="xterm")
+        env = dict(os.environ, HOME=temp, TERM="xterm", LC_ALL="C")
         for option, expected in [("--help", b"Usage:"), ("-h", b"Usage:"),
                                  ("--version", b"izumi "), ("-v", b"izumi ")]:
             result = subprocess.run([binary, option], capture_output=True, env=env, timeout=5)
@@ -30,6 +30,8 @@ def main():
         trace = Path(temp) / "trace.log"
         trace.write_text("Kanata\t0004\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\n"
                          "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n")
+        attachment = Path(temp) / "attached.log"
+        attachment.write_text(trace.read_text())
         config = Path(temp) / ".config" / "izumi"
         config.mkdir(parents=True)
         (config / "config").write_text("newpanel\n")
@@ -66,6 +68,12 @@ def main():
             os.kill(process.pid, signal.SIGWINCH)
             os.write(master, b":findinst nop\n:set show_empty_rows off\n")
             drain_until(b"off")
+            os.write(master, f":attach {attachment}\n:sources\n".encode())
+            drain_until(b"Trace sources")
+            os.write(master, b"\x1bOB ")
+            drain_until(b"hidden")
+            os.write(master, b"\x1b")
+            drain_until(b"trace.log")
             os.write(master, b":quit\n")
             while process.poll() is None:
                 if select.select([master], [], [], 0.1)[0]:
@@ -89,7 +97,7 @@ def main():
                 process.kill()
             process.wait(timeout=5)
             os.close(master)
-    print("PASS: CLI help/version and PTY startup/resize/quit")
+    print("PASS: CLI help/version and PTY startup/resize/sources/quit")
 
 
 if __name__ == "__main__":

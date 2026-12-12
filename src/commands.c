@@ -122,17 +122,37 @@ ErrorKind attach_cb(ApplicationData *app_data, const char * argv[]) {
     if (!file_data.exists) { free(path); return ERROR_FILE_NOT_EXISTS; }
     if (!file_data.is_file) { free(path); return ERROR_NOT_A_FILE; }
 
-    // Source 0 is the primary trace; each attached file receives the next ID.
-    uint32_t source = win_data->lane_sources_amount + 1;
-    attach_trace(path, win_data->tables_array, source);
+    // Reserve the source entry before merging any lanes into the trace.
+    uint64_t count = win_data->lane_sources_amount + 1;
+    char *name = file_basename(argv[0]);
+    if (name == NULL || count > UINT32_MAX || count > SIZE_MAX / sizeof(TraceSource)) {
+        free(name);
+        free(path);
+        return ERROR_ON_EXE;
+    }
+    TraceSource *sources = realloc(win_data->lane_sources, count * sizeof(*sources));
+    if (sources == NULL) {
+        free(name);
+        free(path);
+        return ERROR_ON_EXE;
+    }
 
-    win_data->lane_sources = realloc(win_data->lane_sources,
-                                     source * sizeof(char *));
-    // Name the source after the path the user typed, not a symlink target.
-    win_data->lane_sources[source-1] = file_basename(argv[0]);
-    win_data->lane_sources_amount = source;
+    win_data->lane_sources = sources;
+    attach_trace(path, win_data->tables_array, count);
+    sources[count-1] = (TraceSource){.name = name};
+    win_data->lane_sources_amount = count;
 
     free(path);
+    return NO_ERROR;
+}
+
+ErrorKind sources_cb(ApplicationData *app_data) {
+    if (app_data->windows_qtty == 0) return ERROR_NO_WINDOW;
+    WindowData *window = app_data->windows[app_data->window_focused];
+    if (window->filename == NULL) return ERROR_NO_TRACE_OPEN;
+
+    app_data->source_selected = 0;
+    app_data->mode = SOURCES;
     return NO_ERROR;
 }
 

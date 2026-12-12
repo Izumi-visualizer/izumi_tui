@@ -62,8 +62,32 @@ static void path_allocation_failures(void) {
     else CHECK(unsetenv("HOME") == 0);
 }
 
+static void attachment_allocation_failures(void) {
+    char *path = trace_file("Kanata\t0004\nI\t0\t0\t0\nS\t0\t0\tF\nC\t2\nR\t0\t0\t0\n");
+    InstructionTableArray tables = {0};
+    char *name = read_file(path, &tables);
+    CHECK(name != NULL);
+    WindowData window = {.tables_array = &tables};
+    WindowData *windows[] = {&window};
+    ApplicationData app = {.windows = windows, .windows_qtty = 1};
+    char text[256];
+    snprintf(text, sizeof(text), "attach %s", path);
+    /* Command copy and path expansion each duplicate once before basename. */
+    strdup_after = 2;
+    CHECK(command(&app, text) == ERROR_ON_EXE);
+    realloc_after = 0;
+    CHECK(command(&app, text) == ERROR_ON_EXE);
+    CHECK(window.lane_sources_amount == 0 && window.lane_sources == NULL);
+    CHECK(get_instruction(&tables, 0)->qtty_stages == 1);
+    free(app.command);
+    free(name);
+    free_InstructionTableArray(&tables);
+    remove_trace(path);
+}
+
 int main(void) {
     RUN(config_allocation_failures);
     RUN(path_allocation_failures);
+    RUN(attachment_allocation_failures);
     return EXIT_SUCCESS;
 }

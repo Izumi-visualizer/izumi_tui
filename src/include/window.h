@@ -84,7 +84,8 @@ typedef struct Configuration_s Configuration;
 
 enum Mode_e {
     NORMAL,
-    COMMAND
+    COMMAND,
+    SOURCES
 };
 
 typedef enum Mode_e Mode;
@@ -95,6 +96,11 @@ struct SearchData_s {
 };
 
 typedef struct SearchData_s SearchData;
+
+typedef struct {
+    char *name;
+    bool hidden;
+} TraceSource;
 
 struct WindowData_s {
     uint64_t x;
@@ -118,9 +124,9 @@ struct WindowData_s {
     uint64_t timelines_amount;
     uint64_t *timelines;
 
-    // Names for traces attached with :attach. Source 0 is the primary file.
+    // Source 0 is the primary file. Attachments start at source 1.
     uint64_t lane_sources_amount;
-    char **lane_sources;
+    TraceSource *lane_sources;
 };
 
 typedef struct WindowData_s WindowData;
@@ -133,6 +139,7 @@ struct ApplicationData_s {
     Configuration config;
 
     Mode mode;
+    uint64_t source_selected;
 
     char *command;
     uint64_t number;
