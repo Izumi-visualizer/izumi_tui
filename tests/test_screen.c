@@ -211,6 +211,83 @@ static char cell(WindowData *win, int y, int x) {
     return (char)(mvwinch(win->win, y, x) & A_CHARTEXT);
 }
 
+static void jump_history(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3}, .error = NO_ERROR};
+    new_window(&app);
+    WindowData *win = app.windows[0];
+    populate(win);
+    render(&app);
+    CHECK(command(&app, "jumpmarker -1") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "jumpmarker 0") == ERROR_IDX_BIGGER);
+    CHECK(command(&app, "findinst add") == NO_ERROR);
+    CHECK(parse_input(&app, 'J'));
+    CHECK(command(&app, "back") == ERROR_NO_JUMP);
+    CHECK(command(&app, "forward") == ERROR_NO_JUMP);
+    CHECK(win->first_subrow == 1 && win->first_cycle == 10);
+    CHECK(command(&app, "next") == NO_ERROR);
+    render(&app);
+    CHECK(win->first_instruction == 256 && win->first_subrow == 0 && win->first_cycle == 12);
+    CHECK(command(&app, "back") == NO_ERROR);
+    render(&app);
+    CHECK(win->first_instruction == 0 && win->first_subrow == 1 && win->first_cycle == 10);
+    CHECK(command(&app, "findinst absent") == ERROR_NO_RESULT);
+    CHECK(command(&app, "forward") == NO_ERROR);
+    render(&app);
+    CHECK(win->first_instruction == 256 && win->first_cycle == 12);
+    CHECK(command(&app, "back") == NO_ERROR);
+    CHECK(command(&app, "ctime 10") == NO_ERROR);
+    CHECK(command(&app, "ctime 11") == NO_ERROR);
+    CHECK(command(&app, "ctime 13") == NO_ERROR);
+    CHECK(command(&app, "ctime 18446744073709551615") == NO_ERROR);
+    CHECK(command(&app, "jumpmarker 0") == NO_ERROR); // Same cycle leaves forward intact.
+    CHECK(win->forward.count == 1);
+    CHECK(command(&app, "jumpmarker 1") == NO_ERROR);
+    CHECK(command(&app, "forward") == ERROR_NO_JUMP);
+    render(&app);
+    CHECK(win->first_instruction == 0 && win->first_subrow == 1 && win->first_cycle == 11);
+    // The marker crosses column 34; the stage begun at cycle 10 continues at column 33.
+    CHECK(cell(win, 2, 33) == 's');
+    CHECK(resizeterm(20, 70) == OK);
+    render(&app);
+    CHECK(win->first_cycle == 11);
+    CHECK(command(&app, "jumpmarker 2") == NO_ERROR);
+    render(&app);
+    CHECK(win->first_cycle == 13 && cell(win, 2, 33) == ' ');
+    CHECK(command(&app, "jumpmarker 3") == NO_ERROR);
+    render(&app);
+    CHECK(win->first_cycle == UINT64_MAX);
+    CHECK(command(&app, "back") == NO_ERROR);
+    CHECK(win->first_cycle == 13);
+    CHECK(command(&app, "forward") == NO_ERROR);
+    CHECK(win->first_cycle == UINT64_MAX);
+    CHECK(command(&app, "jumpmarker 1") == NO_ERROR);
+    new_window(&app);
+    CHECK(command(&app, "back") == ERROR_NO_JUMP);
+    CHECK(command(&app, "closepanel") == NO_ERROR);
+    CHECK(parse_input(&app, 'j'));
+    render(&app);
+    CHECK(win->first_instruction == 256 && win->first_cycle == 12);
+    for (unsigned i = 0; i <= JUMP_HISTORY_LIMIT; ++i)
+        CHECK(command(&app, i % 2 == 0 ? "jumpmarker 1" : "jumpmarker 2") == NO_ERROR);
+    CHECK(win->back.count == JUMP_HISTORY_LIMIT);
+    for (unsigned i = 0; i < JUMP_HISTORY_LIMIT; ++i)
+        CHECK(command(&app, "back") == NO_ERROR);
+    CHECK(win->first_cycle == 11 && command(&app, "back") == ERROR_NO_JUMP);
+
+    char *path = trace_file("Kanata\t0004\nI\t0\t0\t0\nS\t0\t1\tF\nC\t1\nR\t0\t0\t0\n");
+    char text[256];
+    CHECK(command(&app, "open /izumi-missing-test-path") == ERROR_FILE_NOT_EXISTS);
+    CHECK(win->forward.count == JUMP_HISTORY_LIMIT);
+    snprintf(text, sizeof(text), "open %s", path);
+    CHECK(command(&app, text) == NO_ERROR);
+    CHECK(command(&app, "back") == ERROR_NO_JUMP);
+    CHECK(command(&app, "forward") == ERROR_NO_JUMP);
+    CHECK(!win->cycle_pinned);
+    remove_trace(path);
+    CHECK(resizeterm(30, 100) == OK);
+    cleanup_app(&app);
+}
+
 static void rendering_and_resize(void) {
     ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3, .show_empty_rows = false},
                            .error = NO_ERROR};
@@ -385,6 +462,7 @@ int main(void) {
     RUN(panel_lifecycle);
     RUN(navigation_and_input);
     RUN(searches_and_trace_commands);
+    RUN(jump_history);
     RUN(rendering_and_resize);
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);

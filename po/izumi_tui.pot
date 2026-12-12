@@ -65,6 +65,10 @@ msgstr ""
 msgid "Index is bigger than array"
 msgstr ""
 
+#: src/include/error.h:58
+msgid "No jump in that direction"
+msgstr ""
+
 #: src/main.c:32
 #, c-format
 msgid "Usage: %s [OPTION]... [FILE]...\n"

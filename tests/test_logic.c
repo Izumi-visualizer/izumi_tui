@@ -107,6 +107,9 @@ static void command_errors_and_settings(void) {
     CHECK(command(&app, "panelcmd k") == ERROR_NO_WINDOW);
     CHECK(command(&app, "next") == ERROR_NO_WINDOW);
     CHECK(command(&app, "prev") == ERROR_NO_WINDOW);
+    CHECK(command(&app, "back") == ERROR_NO_WINDOW);
+    CHECK(command(&app, "forward") == ERROR_NO_WINDOW);
+    CHECK(command(&app, "jumpmarker 0") == ERROR_NO_WINDOW);
     CHECK(command(&app, "ctime") == ERROR_NO_WINDOW);
     CHECK(command(&app, "rmtime 0") == ERROR_NO_WINDOW);
     CHECK(command(&app, "mvtime 0 1") == ERROR_NO_WINDOW);

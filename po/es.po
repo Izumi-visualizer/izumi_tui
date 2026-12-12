@@ -63,6 +63,10 @@ msgstr "La búsqueda no ha dado resultados"
 msgid "Index is bigger than array"
 msgstr "El índice supera el tamaño del vector"
 
+#: src/include/error.h:58
+msgid "No jump in that direction"
+msgstr "No hay ningún salto en esa dirección"
+
 #: src/main.c:32
 #, c-format
 msgid "Usage: %s [OPTION]... [FILE]...\n"

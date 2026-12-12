@@ -61,6 +61,9 @@ void new_window(ApplicationData *app_data) {
     win_data->first_instruction = 0;
     win_data->first_subrow = 0;
     win_data->first_cycle = 0;
+    win_data->cycle_pinned = false;
+    win_data->back.count = 0;
+    win_data->forward.count = 0;
 
     win_data->tables_array = malloc(sizeof(InstructionTableArray));
     win_data->tables_array->qtty_tables = 0;
@@ -381,13 +384,19 @@ static void print_instruction_rows(ApplicationData *app_data, WindowData *win_da
             while (lanes[lane].source != stage->source ||
                    lanes[lane].lane != stage->lane) ++lane;
             uint64_t logical = multiple ? lane+1 : 1;
-            if (logical < skip || logical-skip >= rows || stage->cycle < first_cycle)
-                continue;
-            uint64_t delta = stage->cycle-first_cycle;
+            if (logical < skip || logical-skip >= rows) continue;
+            uint64_t duration = stage->duration ? stage->duration : 1;
+            uint64_t delta = 0;
+            if (stage->cycle < first_cycle) {
+                uint64_t clipped = first_cycle-stage->cycle;
+                if (clipped >= duration) continue;
+                duration -= clipped;
+            } else {
+                delta = stage->cycle-first_cycle;
+            }
             if (delta > available/stride) continue;
             uint64_t offset = delta*stride;
             if (offset >= available) continue;
-            uint64_t duration = stage->duration ? stage->duration : 1;
             uint64_t space = available-offset;
             uint64_t span = duration > space/stride ? space : duration*stride-1;
             uint64_t screen_y = y + logical-skip;
@@ -514,7 +523,7 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
     if (shown_timelines > win_data->timelines_amount) shown_timelines = win_data->timelines_amount;
 
     uint64_t previous_first_cycle = win_data->first_cycle;
-    win_data->first_cycle = UINT64_MAX;
+    if (!win_data->cycle_pinned) win_data->first_cycle = UINT64_MAX;
 
     if (win_data->tables_array != NULL && win_data->height > 2) {
         uint64_t reserved = shown_timelines + (shown_timelines != 0 ? 1 : 0);
@@ -542,7 +551,7 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
             if (rows > budget-used) rows = budget-used;
             visible[count++] = (VisibleInstruction){inst, index, skip, rows};
             used += rows;
-            if (inst != NULL && inst->valid)
+            if (!win_data->cycle_pinned && inst != NULL && inst->valid)
                 for (uint64_t i = 0; i < inst->qtty_stages; ++i)
                     if (inst->stages[i].cycle < win_data->first_cycle)
                         win_data->first_cycle = inst->stages[i].cycle;
@@ -551,7 +560,8 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
         }
         // Pick the shared cycle origin before painting any lane. Otherwise a
         // later lane/instruction with an earlier stage shifts only part of the view.
-        if (win_data->first_cycle == UINT64_MAX) win_data->first_cycle = previous_first_cycle;
+        if (!win_data->cycle_pinned && win_data->first_cycle == UINT64_MAX)
+            win_data->first_cycle = previous_first_cycle;
         uint64_t y = 1;
         for (uint64_t i = 0; i < count; ++i) {
             print_instruction_rows(app_data, win_data, &app_data->config,
@@ -564,7 +574,7 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
 
     // A page containing only empty rows must not wrap the displayed clock to
     // UINT64_MAX. Keep its prior horizontal origin until stages are visible.
-    if (win_data->first_cycle == UINT64_MAX)
+    if (!win_data->cycle_pinned && win_data->first_cycle == UINT64_MAX)
         win_data->first_cycle = previous_first_cycle;
 
     if (shown_timelines != 0) {
@@ -599,19 +609,22 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
     disable_colors_win(app_data, win_data, COLOR_BOX);
     
     uint64_t init_line_timelines = win_data->height - 1 - shown_timelines;
+    uint64_t sidebar = app_data->config.bar_offset;
+    uint64_t stage_width = app_data->config.stage_width;
 
     for (uint64_t i = 0; i < shown_timelines; ++i) {
         uint64_t cycle_timeline = win_data->timelines[i];
 
         mvwprintw(win_data->win, init_line_timelines + i, 1, _("Timeline %lu at cycle %lu"), i, cycle_timeline);
 
-        if (app_data->config.bar_offset + 1 < win_data->width &&
-            app_data->config.stage_width > 0 && app_data->config.stage_width < UINT64_MAX &&
-            (cycle_timeline >= win_data->first_cycle) &&
-            ((cycle_timeline <= win_data->first_cycle + (win_data->width - app_data->config.bar_offset - 1)/(app_data->config.stage_width + 1)))) {
+        if (sidebar < win_data->width - 1 && stage_width > 0 && stage_width < UINT64_MAX &&
+            stage_width/2 < win_data->width - sidebar - 2 &&
+            cycle_timeline >= win_data->first_cycle &&
+            cycle_timeline - win_data->first_cycle <=
+                (win_data->width - sidebar - 3 - stage_width/2)/(stage_width+1)) {
             enable_colors_win(app_data, win_data, COLOR_TIMELINE);
 
-            uint64_t bar_pos = app_data->config.bar_offset + 1 + (cycle_timeline - win_data->first_cycle)*(app_data->config.stage_width+1) + (app_data->config.stage_width)/2;
+            uint64_t bar_pos = sidebar + 1 + (cycle_timeline - win_data->first_cycle)*(stage_width+1) + stage_width/2;
     
             for (uint64_t j = 1; j < init_line_timelines + i + 1; ++j) {
                 mvwaddch(win_data->win, j, bar_pos, ACS_VLINE);
@@ -632,9 +645,11 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
     mvwprintw(win_data->win, 0, app_data->config.bar_offset + 1, "v %lu", win_data->first_cycle);
 
     uint64_t last_cycle = win_data->first_cycle;
-    if (app_data->config.bar_offset + 2 < win_data->width &&
-        app_data->config.stage_width > 0 && app_data->config.stage_width < UINT64_MAX)
-        last_cycle += (win_data->width - 2 - app_data->config.bar_offset)/(app_data->config.stage_width + 1);
+    if (win_data->width > 2 && sidebar < win_data->width - 2 &&
+        stage_width > 0 && stage_width < UINT64_MAX) {
+        uint64_t span = (win_data->width - 2 - sidebar)/(stage_width+1);
+        last_cycle += span > UINT64_MAX-last_cycle ? UINT64_MAX-last_cycle : span;
+    }
 
     uint64_t start_text = 2;
 
