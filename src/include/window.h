@@ -51,6 +51,7 @@ enum Color_e {
     COLOR_STAGES_6,
     COLOR_ERROR_TEXT,
     COLOR_TIMELINE,
+    COLOR_STALL,
     COLORS_AMOUNT
 };
 
@@ -67,7 +68,8 @@ static char *colors_names[COLORS_AMOUNT] = {
     "stage_5",
     "stage_6",
     "error_text",
-    "timeline"
+    "timeline",
+    "stall"
 };
 
 typedef enum Color_e Color;

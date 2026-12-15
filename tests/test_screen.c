@@ -130,6 +130,26 @@ static void populate(WindowData *win) {
     new_stage(win->tables_array, 14, "S\t1025\t0\tExecute");
 }
 
+static void stall_stage_colors(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3}};
+    new_window(&app);
+    WindowData *win = app.windows[0];
+    Instruction *inst = get_instruction(win->tables_array, 0);
+    CHECK(command(&app, "set color stall black white") == NO_ERROR);
+    CHECK(command(&app, "set color stage_1 black blue") == NO_ERROR);
+    new_stage(win->tables_array, 10, "S\t0\t0\tF");
+    new_stage(win->tables_array, 10, "S\t0\t7\tstall");
+    new_stage(win->tables_array, 15, "S\t0\t0\tStL: memory");
+    retire_instruction(win->tables_array, 18, "R\t0\t0\t0");
+    uint64_t cycle = 10;
+    print_instruction(&app, win, &app.config, inst, 1, &cycle, 0);
+    CHECK(PAIR_NUMBER(mvwinch(win->win, 2, 33)) == COLOR_STAGES + 1);
+    CHECK(PAIR_NUMBER(mvwinch(win->win, 3, 33)) == COLOR_STALL + 1);
+    CHECK(PAIR_NUMBER(mvwinch(win->win, 3, 35)) == COLOR_STALL + 1);
+    CHECK(PAIR_NUMBER(mvwinch(win->win, 2, 53)) == COLOR_STALL + 1);
+    cleanup_app(&app);
+}
+
 static void navigation_and_input(void) {
     ApplicationData app = {.config = {.show_empty_rows = false}};
     new_window(&app);
@@ -1837,6 +1857,7 @@ static void instruction_filter(void) {
 int main(void) {
     begin_screen();
     RUN(panel_lifecycle);
+    RUN(stall_stage_colors);
     RUN(command_history);
     RUN(navigation_and_input);
     RUN(searches_and_trace_commands);

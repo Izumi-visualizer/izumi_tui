@@ -432,6 +432,9 @@ the instruction ID. Izumi displays all active lanes of an instruction on
 separate stacked subrows, on one shared cycle axis. Lane IDs are shown next to
 the subrows and sorted numerically; gaps in the lane numbers do not reserve
 blank lines. Lane 1 (commonly stalls) is stacked like any other lane.
+Stages labeled `stall` or `stl` (including labels like `stall: memory`) use
+black text on gray regardless of their lane or source. Terminals with a
+basic ANSI palette use its light background slot.
 
 An instruction with multiple active lanes has one header showing its instruction
 ID, PC and label, followed by `Lane 0`, `Lane 1`, etc. Only lanes with a positive

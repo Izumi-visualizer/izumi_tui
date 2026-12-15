@@ -25,6 +25,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <wchar.h>
 #include <unistd.h>
 #include <stdint.h>
@@ -245,6 +246,8 @@ void init_application(ApplicationData *app_data) {
     set_color(app_data, COLOR_STAGES + 5, COLOR_BLACK, COLOR_CYAN, true);
     set_color(app_data, COLOR_ERROR_TEXT, COLOR_RED, COLOR_BLACK, true);
     set_color(app_data, COLOR_TIMELINE, COLOR_BLACK, COLOR_YELLOW, false);
+    // The 256-color palette has a gray ramp; use the light ANSI slot otherwise.
+    set_color(app_data, COLOR_STALL, COLOR_BLACK, COLORS >= 256 ? 250 : COLOR_WHITE, false);
 
     apply_colors(app_data);
 
@@ -551,7 +554,11 @@ static void print_instruction_rows(ApplicationData *app_data, WindowData *win_da
             bool stage_end_visible = duration <= (space+1)/stride;
             uint64_t span = stage_end_visible ? duration*stride-1 : space;
             uint64_t screen_y = y + logical-skip;
-            enable_colors_win(app_data, win_data, COLOR_STAGES + i%6);
+            size_t label_word = strcspn(stage->name, " \t_:-");
+            bool stall = (label_word == 5 && strncasecmp(stage->name, "stall", 5) == 0) ||
+                         (label_word == 3 && strncasecmp(stage->name, "stl", 3) == 0);
+            uint64_t color = stall ? COLOR_STALL : COLOR_STAGES + i%6;
+            enable_colors_win(app_data, win_data, color);
             mvwhline(win_data->win, screen_y, left+offset, ' ', span);
             uint64_t name_width = config->stage_width < span ? config->stage_width : span;
             mvwaddnstr(win_data->win, screen_y, left+offset, stage->name, name_width);
@@ -562,7 +569,7 @@ static void print_instruction_rows(ApplicationData *app_data, WindowData *win_da
                     inst->stages[j].lane == stage->lane) last = false;
             if (last && inst->flushed && stage_end_visible)
                 mvwaddch(win_data->win, screen_y, left+offset+span-1, 'X');
-            disable_colors_win(app_data, win_data, COLOR_STAGES + i%6);
+            disable_colors_win(app_data, win_data, color);
         }
     }
     free(lanes);
