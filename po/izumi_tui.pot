@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: izumi_tui 0.2.1\n"
 "Report-Msgid-Bugs-To: https://github.com/Izumi-visualizer/izumi_tui/issues\n"
-"POT-Creation-Date: 2026-12-12 11:12+0100\n"
+"POT-Creation-Date: 2026-12-15 14:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,77 +17,112 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/include/error.h:46
+#: src/include/error.h:57
 msgid "Wrong command"
 msgstr ""
 
-#: src/include/error.h:47
+#: src/include/error.h:58
 msgid "Empty command"
 msgstr ""
 
-#: src/include/error.h:48
+#: src/include/error.h:59
 msgid "Wrong amount of arguments on the command"
 msgstr ""
 
-#: src/include/error.h:49
+#: src/include/error.h:60
 msgid "Wrong arguments on the command"
 msgstr ""
 
-#: src/include/error.h:50
+#: src/include/error.h:61
 msgid "Command with subcommands empty"
 msgstr ""
 
-#: src/include/error.h:51
+#: src/include/error.h:62
 msgid "Error on execution of command"
 msgstr ""
 
-#: src/include/error.h:52
+#: src/include/error.h:63
 msgid "File does not exist"
 msgstr ""
 
-#: src/include/error.h:53
+#: src/include/error.h:64
 msgid "File is not a file"
 msgstr ""
 
-#: src/include/error.h:54
+#: src/include/error.h:65
 msgid "Could not read trace"
 msgstr ""
 
-#: src/include/error.h:53
+#: src/include/error.h:66
 msgid "No window created"
 msgstr ""
 
-#: src/include/error.h:55
+#: src/include/error.h:67
 msgid "No trace open on the focused panel"
 msgstr ""
 
-#: src/include/error.h:56
+#: src/include/error.h:68
 msgid "No result on the search"
 msgstr ""
 
-#: src/include/error.h:57
+#: src/include/error.h:69
 msgid "Index is bigger than array"
 msgstr ""
 
+#: src/include/error.h:70
 msgid "Reload failed; keeping the open trace"
 msgstr ""
 
-#, c-format
-msgid "Panel %lu: trace changed. Reload? [y/N]"
+#: src/include/error.h:71
+msgid "No jump in that direction"
 msgstr ""
 
-msgid "Reload? [y/N]"
-#: src/include/error.h:58
-msgid "No jump in that direction"
+#: src/include/error.h:72
 msgid "No instructions overlap the marker range"
 msgstr ""
 
+#: src/include/error.h:73
 msgid "Could not write trace clip"
 msgstr ""
 
+#: src/include/error.h:74
 msgid "Trace clip destination already exists"
-#: src/include/error.h:58
+msgstr ""
+
+#: src/include/error.h:75
 msgid "No instruction on the top row"
+msgstr ""
+
+#: src/include/error.h:76
+msgid "No flush burst in that direction"
+msgstr ""
+
+#: src/include/error.h:77
+msgid "Select a different panel to compare"
+msgstr ""
+
+#: src/include/error.h:78
+msgid "Open traces in both panels"
+msgstr ""
+
+#: src/include/error.h:79
+msgid "No PC to compare in one or both panels"
+msgstr ""
+
+#: src/include/error.h:80
+msgid "Position both panels on an instruction"
+msgstr ""
+
+#: src/commands.c:471
+msgid "PC sequences match to the end"
+msgstr ""
+
+#: src/commands.c:476
+msgid "One PC sequence ends here"
+msgstr ""
+
+#: src/commands.c:477
+msgid "First PC divergence"
 msgstr ""
 
 #: src/main.c:32
@@ -181,233 +216,355 @@ msgstr ""
 msgid "Set an element's foreground, background and optional bold style."
 msgstr ""
 
-#: src/help.c:48
+#: src/help.c:49
 msgid "Add a marker at a cycle or at the left edge."
 msgstr ""
 
-#: src/help.c:50
+#: src/help.c:52
 msgid "Move a marker to another cycle."
 msgstr ""
 
-#: src/help.c:52
+#: src/help.c:55
 msgid "Remove a marker by its index."
 msgstr ""
 
-#: src/help.c:54
-msgid "Exit Izumi."
-msgstr ""
-
-#: src/help.c:55
-msgid "Move down or up by instruction. The arrow keys also work."
-msgstr ""
-
 #: src/help.c:57
-msgid "Scroll down or up by display row, including inside tall instructions."
+msgid "Show the cycle distance between two markers."
 msgstr ""
 
 #: src/help.c:59
-msgid "Scroll down or up by a page."
-msgstr ""
-
-#: src/help.c:60
-msgid "Go to the next or previous search match."
+msgid "Jump to a marker's cycle."
 msgstr ""
 
 #: src/help.c:61
-msgid "Enter command mode."
-msgstr ""
-
-#: src/help.c:62
-msgid "Accept a completion in command mode."
+msgid "Align two panels at their respective markers."
 msgstr ""
 
 #: src/help.c:63
+msgid "Return to absolute cycle labels."
+msgstr ""
+
+#: src/help.c:64
+msgid "Export a trace excerpt between markers."
+msgstr ""
+
+#: src/help.c:66
+msgid "Browse recently opened traces."
+msgstr ""
+
+#: src/help.c:67
+msgid "Show or hide attached trace sources."
+msgstr ""
+
+#: src/help.c:68
+msgid "Save the current trace session."
+msgstr ""
+
+#: src/help.c:70
+msgid "Restore a saved trace session."
+msgstr ""
+
+#: src/help.c:72
+msgid "Watch open traces for changes."
+msgstr ""
+
+#: src/help.c:74
+msgid "Toggle fullscreen for the focused panel."
+msgstr ""
+
+#: src/help.c:75
+msgid "Set the focused panel's share of the screen."
+msgstr ""
+
+#: src/help.c:77
+msgid "Jump to an absolute cycle without changing instruction rows."
+msgstr ""
+
+#: src/help.c:79
+msgid "Follow the visible instructions' cycles again."
+msgstr ""
+
+#: src/help.c:80
+msgid "Return to the position before the last jump."
+msgstr ""
+
+#: src/help.c:81
+msgid "Repeat a jump after going back."
+msgstr ""
+
+#: src/help.c:82
+msgid "Clear search highlighting."
+msgstr ""
+
+#: src/help.c:83
+msgid "Show matching instructions and optional context."
+msgstr ""
+
+#: src/help.c:85
+msgid "List instructions with an active stage at a cycle."
+msgstr ""
+
+#: src/help.c:87
+msgid "Copy the selected instruction's details to the clipboard or a file."
+msgstr ""
+
+#: src/help.c:89
+msgid "Jump to the first PC divergence between two panels."
+msgstr ""
+
+#: src/help.c:91
+msgid "Compare the two selected instructions side by side."
+msgstr ""
+
+#: src/help.c:93
+msgid "Jump to the next flush burst."
+msgstr ""
+
+#: src/help.c:94
+msgid "Jump back to a flush burst."
+msgstr ""
+
+#: src/help.c:95
+msgid "Exit Izumi."
+msgstr ""
+
+#: src/help.c:96
+msgid "Move down or up by instruction. The arrow keys also work."
+msgstr ""
+
+#: src/help.c:98
+msgid "Scroll down or up by display row, including inside tall instructions."
+msgstr ""
+
+#: src/help.c:100
+msgid "Scroll down or up by a page."
+msgstr ""
+
+#: src/help.c:101
+msgid "Scroll left or right by cycle. The arrow keys also work."
+msgstr ""
+
+#: src/help.c:102
+msgid "Scroll left or right by a cycle page."
+msgstr ""
+
+#: src/help.c:103
+msgid "Go to the next or previous search match."
+msgstr ""
+
+#: src/help.c:104
+msgid "Inspect the selected instruction."
+msgstr ""
+
+#: src/help.c:105
+msgid "Recall commands from history."
+msgstr ""
+
+#: src/help.c:106
+msgid "Enter command mode."
+msgstr ""
+
+#: src/help.c:107
+msgid "Accept a completion in command mode."
+msgstr ""
+
+#: src/help.c:108
 msgid "Leave command mode or close help."
 msgstr ""
 
-#: src/help.c:152
+#: src/help.c:197
 msgid "Izumi help"
 msgstr ""
 
-#: src/help.c:155
+#: src/help.c:200
 msgid "Filter: "
 msgstr ""
 
-#: src/help.c:158
+#: src/help.c:203
 msgid "Up/Down: select  Enter: copy command  Esc: close"
 msgstr ""
 
-#: src/help.c:169
+#: src/help.c:214
 msgid "No matching commands or shortcuts"
 msgstr ""
 
-#: src/window.c:318
+#: src/window.c:455
 #, c-format
 msgid "Lane %lu"
 msgstr ""
 
-#: src/window.c:607
+#: src/window.c:692
 #, c-format
 msgid "Instruction ID: %lu"
 msgstr ""
 
-#: src/window.c:489
+#: src/window.c:694
 msgid "PC:"
 msgstr ""
 
-#: src/window.c:490 src/window.c:492
+#: src/window.c:695 src/window.c:697 src/window.c:821 src/window.c:824
+#: src/window.c:825
 msgid "Unavailable"
 msgstr ""
 
-#: src/window.c:491
+#: src/window.c:696
 msgid "Disassembly:"
 msgstr ""
 
-#: src/window.c:493
+#: src/window.c:698
 msgid "Stages:"
 msgstr ""
 
-#: src/window.c:493
+#: src/window.c:698 src/window.c:827 src/window.c:828
 msgid "No stages recorded"
 msgstr ""
 
-#: src/window.c:501
+#: src/window.c:706
 #, c-format
 msgid "Start: %lu  Duration: open"
 msgstr ""
 
-#: src/window.c:503
+#: src/window.c:708
 #, c-format
 msgid "Start: %lu  Duration: %lu cycles"
 msgstr ""
 
-#: src/window.c:514
+#: src/window.c:719
 msgid "Instruction details"
 msgstr ""
 
-#: src/window.c:516
+#: src/window.c:721
 msgid "Esc: close   Up/Down, PgUp/PgDn: scroll"
 msgstr ""
 
-#: src/window.c:714
-#, c-format
-msgid "Marker %lu at cycle %lu"
-msgstr ""
-
-#, c-format
-msgid "%c%lu: Marker %lu at cycle %lu"
-msgstr ""
-
-#, c-format
-msgid "Delta: %lu cycles"
-msgstr ""
-
-#, c-format
-msgid "Exported instructions: %lu"
-msgstr ""
-
-#. TRANSLATORS: names of the modes shown in the status bar.
-#: src/window.c:786
-msgid "COMMAND"
-msgstr ""
-
-#: src/window.c:786
-msgid "NORMAL"
-msgstr ""
-
-#: src/window.c:799
-#, c-format
-msgid "Empty rows: %s"
-msgstr ""
-
-#: src/window.c:800
-msgid "on"
-msgstr ""
-
-#: src/window.c:800
-msgid "off"
-msgstr ""
-
-#: src/window.c:752
-msgid "Trace sources"
-msgstr ""
-
-#: src/window.c:759
-msgid "primary"
-msgstr ""
-
-#: src/window.c:760
-msgid "hidden"
-msgstr ""
-
-#: src/window.c:760
-msgid "shown"
-msgstr ""
-
-#: src/window.c:771
-msgid "Up/Down: select   Space: toggle   Esc: close"
-msgid "Instruction summary saved"
-msgstr ""
-
-msgid "Instruction summary sent to terminal clipboard"
-msgid "Recent traces"
-msgstr ""
-
-msgid "No recent traces"
-msgstr ""
-
-msgid "Up/Down: select   Enter: open   Esc: close"
-#, c-format
-msgid "Active at cycle %<PRIu64> | Instructions: %zu"
-msgstr ""
-
-msgid "Up/Down: select   Enter: jump   Esc: close"
-msgid "No flush burst in that direction"
-msgid "Select a different panel to compare"
-msgstr ""
-
-msgid "Open traces in both panels"
-msgstr ""
-
-msgid "No PC to compare in one or both panels"
-msgstr ""
-
-msgid "PC sequences match to the end"
-msgstr ""
-
-msgid "One PC sequence ends here"
-msgstr ""
-
-msgid "First PC divergence"
-msgstr ""
-
-msgid "Position both panels on an instruction"
-msgstr ""
-
+#: src/window.c:814
 #, c-format
 msgid "Panel %lu / instruction %lu"
 msgstr ""
 
-msgid "Unavailable"
-msgstr ""
-
+#: src/window.c:827 src/window.c:828
 msgid "Stages (relative cycles)"
 msgstr ""
 
-msgid "No stages recorded"
-msgstr ""
-
+#: src/window.c:844
 #, c-format
 msgid "Start: +%lu  Duration: open"
 msgstr ""
 
+#: src/window.c:846
 #, c-format
 msgid "Start: +%lu  Duration: %lu"
 msgstr ""
 
+#: src/window.c:859
 msgid "Instruction comparison"
 msgstr ""
 
+#: src/window.c:861
 msgid "Esc: close   Up/Down: scroll"
+msgstr ""
+
+#: src/window.c:1134
+#, c-format
+msgid "%c%lu: Marker %lu at cycle %lu"
+msgstr ""
+
+#: src/window.c:1137
+#, c-format
+msgid "Marker %lu at cycle %lu"
+msgstr ""
+
+#. TRANSLATORS: name of the mode shown in the status bar.
+#: src/window.c:1205
+msgid "NORMAL"
+msgstr ""
+
+#. TRANSLATORS: name of the mode shown in the status bar.
+#: src/window.c:1209
+msgid "COMMAND"
+msgstr ""
+
+#: src/window.c:1253
+#, c-format
+msgid "Empty rows: %s"
+msgstr ""
+
+#: src/window.c:1253
+msgid "on"
+msgstr ""
+
+#: src/window.c:1253
+msgid "off"
+msgstr ""
+
+#: src/window.c:1256
 msgid "Filtered (Esc to clear)"
+msgstr ""
+
+#: src/window.c:1280
+#, c-format
+msgid "Delta: %lu cycles"
+msgstr ""
+
+#: src/window.c:1288
+#, c-format
+msgid "Exported instructions: %lu"
+msgstr ""
+
+#: src/window.c:1307
+#, c-format
+msgid "Panel %lu: trace changed. Reload? [y/N]"
+msgstr ""
+
+#: src/window.c:1312 src/window.c:1321
+msgid "Reload? [y/N]"
+msgstr ""
+
+#: src/window.c:1336
+msgid "Trace sources"
+msgstr ""
+
+#: src/window.c:1343
+msgid "primary"
+msgstr ""
+
+#: src/window.c:1344
+msgid "hidden"
+msgstr ""
+
+#: src/window.c:1344
+msgid "shown"
+msgstr ""
+
+#: src/window.c:1355
+msgid "Up/Down: select   Space: toggle   Esc: close"
+msgstr ""
+
+#: src/copyinst.c:91
+msgid "Instruction summary saved"
+msgstr ""
+
+#: src/copyinst.c:102
+msgid "Instruction summary sent to terminal clipboard"
+msgstr ""
+
+#: src/recent.c:184
+msgid "Recent traces"
+msgstr ""
+
+#: src/recent.c:186
+msgid "No recent traces"
+msgstr ""
+
+#: src/recent.c:210
+msgid "Up/Down: select   Enter: open   Esc: close"
+msgstr ""
+
+#: src/active_at.c:86
+#, c-format
+msgid "Active at cycle %<PRIu64> | Instructions: %zu"
+msgstr ""
+
+#: src/active_at.c:103
+msgid "Up/Down: select   Enter: jump   Esc: close"
 msgstr ""

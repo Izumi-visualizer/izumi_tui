@@ -228,7 +228,8 @@ with the first marker in the top panel (panel 0). Both timelines start at
 instructions keeps the cycle origins fixed. Markers list their offsets and
 absolute cycle numbers. Alignment uses the selected cycles at the time of
 the command; run it again after editing a marker to use its new position.
-Opening another trace or closing either panel ends that pair's alignment.
+Opening another trace, closing either panel, or changing the horizontal cycle
+position manually ends that pair's alignment.
 Run `:exportclip 0 1 bug.kanata 5 10` to export the interval between markers
 0 and 1, plus five staged instructions before and ten after in instruction
 order. Omit the counts to export only instructions whose recorded lifetimes
@@ -391,6 +392,9 @@ the fullscreen panel with `:panelcmd j` or `:panelcmd k`.
 | `KEY_UP` | Move up |
 | `J` / `K` | Scroll down/up by one screen row, including within a tall instruction |
 | `PageDown` / `PageUp` | Scroll down/up by a page of screen rows |
+| `h` / `l` or `←` / `→` | Move left/right by one cycle; a prefix such as `50l` moves 50 cycles |
+| `H` / `L` | Move left/right by a visible page of cycles |
+| `Enter` | Inspect the top instruction in the focused panel |
 | `↑` / `↓` in command mode | Browse earlier/later submitted commands |
 
 Press `:` and `↑` to recall a command. You can edit it before pressing Enter.
@@ -410,7 +414,6 @@ current panels stay open. The session references the traces by paths relative
 to the session file; it does not copy their contents. Move or share the session
 and traces together, keeping their relative layout. Saving again replaces the
 session file atomically.
-| `Enter` | Inspect the top instruction in the focused panel |
 
 ### Instruction details
 

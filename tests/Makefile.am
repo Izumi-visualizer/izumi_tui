@@ -11,7 +11,11 @@ endif
 test_paths_LDFLAGS = $(AM_LDFLAGS) -Wl,--wrap=getpwnam
 test_faults_LDFLAGS = $(AM_LDFLAGS) -Wl,--wrap=malloc -Wl,--wrap=realloc -Wl,--wrap=strdup -Wl,--wrap=read \
     -Wl,--wrap=fdopen -Wl,--wrap=fputs -Wl,--wrap=calloc -Wl,--wrap=fprintf -Wl,--wrap=fwrite -Wl,--wrap=flock
-EXTRA_DIST = test.h test_cli.sh test_cli.py check_coverage.py
+EXTRA_DIST = test.h test_cli.sh test_cli.py check_coverage.py \
+    test_active_cli.py test_alignment_cli.py test_clip_cli.py test_copy_cli.py \
+    test_details_cli.py test_divergence_cli.py test_filter_cli.py test_flush_cli.py \
+    test_gzip_cli.py test_help_cli.py test_highlights_cli.py test_horizontal_cli.py \
+    test_panel_cli.py test_recent_cli.py test_sources_cli.py
 TESTS_ENVIRONMENT = IZUMI_BINARY='$(abs_top_builddir)/src/izumi' PYTHON3='$(PYTHON3)'
 MOSTLYCLEANFILES = *.gcda *.gcno *.gcov
 

@@ -67,7 +67,7 @@ def main():
             fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 18, 70, 0, 0))
             os.kill(process.pid, signal.SIGWINCH)
             os.write(master, b"marker")
-            drain_until(b":createtimeline [cycle]")
+            drain_until(b":createmarker [cycle [name]]")
             os.write(master, b"\x1bOB")  # Down in xterm application keypad mode.
             drain_until(b"another cycle")
             os.write(master, b"\x7f" * len("marker") + b"show_empty_rows")

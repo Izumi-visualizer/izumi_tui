@@ -15,6 +15,7 @@ static int malloc_after = -1, realloc_after = -1, strdup_after = -1;
 static int read_after = -1, fdopen_after = -1, fputs_after = -1;
 static int fprintf_after = -1;
 static int fwrite_after = -1;
+static bool fail_stdout_write;
 static int flock_after = -1;
 static int calloc_after = -1;
 size_t __real_fwrite(const void *, size_t, size_t, FILE *);
@@ -239,7 +240,7 @@ static void help_prompt_allocation_failure(void) {
 }
 
 size_t __wrap_fwrite(const void *buffer, size_t size, size_t count, FILE *file) {
-    return file == stdout && fail_now(&fwrite_after) ? 0 :
+    return ((file == stdout) == fail_stdout_write) && fail_now(&fwrite_after) ? 0 :
         __real_fwrite(buffer, size, count, file);
 }
 
@@ -265,8 +266,10 @@ static void copy_summary_io_failures(void) {
     CHECK(capture != NULL && saved >= 0);
     CHECK(fflush(stdout) == 0 && dup2(fileno(capture), STDOUT_FILENO) >= 0);
     app.command = "copyinst";
+    fail_stdout_write = true;
     fwrite_after = 0;
     CHECK(run_command(&app) == ERROR_ON_EXE);
+    fail_stdout_write = false;
     CHECK(dup2(saved, STDOUT_FILENO) >= 0 && close(saved) == 0);
     rewind(capture);
     char bytes[16] = {0};

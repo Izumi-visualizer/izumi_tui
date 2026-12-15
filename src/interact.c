@@ -179,6 +179,7 @@ bool parse_input(ApplicationData *app_data, int ch) {
                     WindowData *win = app_data->windows[i];
                     uint64_t unit = page ? visible_cycle_columns(win, &app_data->config) : 1;
                     if (unit == 0) continue;
+                    unalign_window(win);
                     uint64_t count = app_data->number == 0 ? 1 : app_data->number;
                     uint64_t limit = forward ? UINT64_MAX-win->first_cycle : win->first_cycle;
                     uint64_t shift = count > limit/unit ? limit : count*unit;

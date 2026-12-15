@@ -115,31 +115,6 @@ bool new_window(ApplicationData *app_data) {
     app_data->window_focused = app_data->windows_qtty++;
     windows[app_data->window_focused] = win;
     return true;
-    get_window_data(win_data, app_data);
-
-    win_data->win = newwin(win_data->height, win_data->width, win_data->y, win_data->x);
-
-    win_data->filename = NULL;
-    win_data->first_instruction = 0;
-    win_data->first_subrow = 0;
-    win_data->first_cycle = 0;
-    win_data->reveal_jump_row = false;
-
-    win_data->tables_array = malloc(sizeof(InstructionTableArray));
-    win_data->tables_array->qtty_tables = 0;
-    win_data->tables_array->avail_tables = 0;
-    win_data->tables_array->tables = NULL;
-
-    win_data->last_search.pattern = NULL;
-    win_data->last_search.data_kind = PC;
-
-    win_data->timelines_amount = 0;
-    win_data->timelines = NULL;
-
-    win_data->lane_sources_amount = 0;
-    win_data->lane_sources = NULL;
-
-    app_data->window_focused = app_data->windows_qtty - 1;
 }
 
 void close_window(WindowData *win_data) {
@@ -302,7 +277,9 @@ void init_application(ApplicationData *app_data) {
 }
 
 static WindowData *pending_reload(ApplicationData *app_data) {
-    if (!app_data->config.watch_files || app_data->mode != NORMAL) return NULL;
+    if (!app_data->config.watch_files || app_data->mode != NORMAL ||
+        app_data->showing_recent || app_data->active_ids != NULL ||
+        app_data->comparison.active) return NULL;
     for (uint64_t i = 0; i < app_data->windows_qtty; ++i)
         if (app_data->windows[i]->reload_pending) return app_data->windows[i];
     return NULL;
@@ -335,6 +312,10 @@ void main_loop(ApplicationData *app_data) {
                 if (!reload_trace(&win->trace_watch, win->attached_watches,
                                   win->lane_sources_amount, win->tables_array))
                     app_data->error = ERROR_RELOAD_TRACE;
+                else {
+                    free(win->filtered_ids);
+                    win->filtered_ids = NULL;
+                }
                 win->reload_pending = false;
             } else if (key == 'n' || key == 'N' || key == 27 || key == '\n' || key == KEY_ENTER) {
                 win->reload_pending = false;
@@ -896,11 +877,6 @@ static void render_comparison(ApplicationData *app) {
     }
     wnoutrefresh(stdscr);
     doupdate();
-}
-
-static bool row_has_stages(WindowData *win_data, uint64_t index) {
-    Instruction *inst = instruction_at(win_data, index);
-    return inst != NULL && inst->valid && inst->stages != NULL && inst->qtty_stages > 0;
 }
 
 // Search actual instruction IDs, retaining those IDs for labels and searches.

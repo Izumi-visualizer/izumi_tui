@@ -109,9 +109,7 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     if (!file_data.is_file) { free(expanded); free(path); return ERROR_NOT_A_FILE; }
     WindowData *window = app_data->windows[app_data->window_focused];
     char *filename = read_file(path, window->tables_array);
-    if (filename != NULL) record_recent_trace(app_data, path);
-    free(path);
-    if (filename == NULL) { free(expanded); return ERROR_TRACE_READ; }
+    if (filename == NULL) { free(expanded); free(path); return ERROR_TRACE_READ; }
     free(filename);
 
     // Keep the name the user typed even when a symlink or tilde was resolved.
@@ -131,6 +129,8 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     window->reveal_jump_row = false;
     window->back.count = 0;
     window->forward.count = 0;
+    record_recent_trace(app_data, path);
+    free(path);
     return NO_ERROR;
 }
 
@@ -308,6 +308,7 @@ ErrorKind gotocycle_cb(ApplicationData *app_data, const char *argv[]) {
     uint64_t cycle;
     if (!parse_u64(argv[0], &cycle)) return ERROR_WRONG_ARGS;
     WindowData *window = app_data->windows[app_data->window_focused];
+    unalign_window(window);
     window->first_cycle = cycle;
     window->cycle_pinned = true;
     return NO_ERROR;
@@ -315,7 +316,9 @@ ErrorKind gotocycle_cb(ApplicationData *app_data, const char *argv[]) {
 
 ErrorKind autocycle_cb(ApplicationData *app_data) {
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
-    app_data->windows[app_data->window_focused]->cycle_pinned = false;
+    WindowData *window = app_data->windows[app_data->window_focused];
+    unalign_window(window);
+    window->cycle_pinned = false;
     return NO_ERROR;
 }
 
@@ -341,6 +344,7 @@ static ErrorKind navigate_history(ApplicationData *app_data, bool forward) {
     JumpHistory *from = forward ? &window->forward : &window->back;
     JumpHistory *to = forward ? &window->back : &window->forward;
     if (from->count == 0) return ERROR_NO_JUMP;
+    unalign_window(window);
     save_position(to, window);
     TracePosition position = from->positions[--from->count];
     window->first_instruction = position.instruction;
@@ -371,6 +375,7 @@ ErrorKind jumpmarker_cb(ApplicationData *app_data, const char *argv[]) {
     if (index >= window->marker_count) return ERROR_IDX_BIGGER;
 
     uint64_t cycle = window->markers[index].cycle;
+    unalign_window(window);
     if (cycle != window->first_cycle) {
         start_jump(window);
         window->first_cycle = cycle;
@@ -406,8 +411,12 @@ static const Instruction *next_pc(const InstructionTableArray *tables, uint64_t 
 }
 
 static void show_divergence_row(WindowData *win, uint64_t id) {
+    clear_instruction_filter(win);
+    if (win->first_instruction != id || win->first_subrow != 0)
+        start_jump(win);
     win->first_instruction = id;
     win->first_subrow = 0;
+    win->cycle_pinned = false;
     win->revealed_instruction = id;
     win->reveal_jump_row = true;
 }

@@ -499,7 +499,7 @@ static void search_highlights(void) {
     CHECK(command(&app, "nohighlight") == NO_ERROR);
     CHECK(parse_input(&app, 'n') && win->first_instruction == 3);
     render(&app);
-    CHECK(highlight_at(win, 1, 1) == 0 && highlight_at(win, 3, 1) == 0);
+    CHECK(highlight_at(win, 1, 1) == A_REVERSE && highlight_at(win, 3, 1) == 0);
     CHECK(highlight_at(app.windows[1], 1, 1) == A_REVERSE);
     CHECK(parse_input(&app, 'N') && win->first_instruction == 0);
     CHECK(command(&app, "findpc 0x0000000000000010") == NO_ERROR);
@@ -513,7 +513,7 @@ static void search_highlights(void) {
     snprintf(text, sizeof(text), "open %s", path);
     CHECK(command(&app, text) == NO_ERROR);
     render(&app);
-    CHECK(highlight_at(win, 1, 1) == 0 && command(&app, "next") == ERROR_NO_RESULT);
+    CHECK(highlight_at(win, 1, 1) == A_REVERSE && command(&app, "next") == ERROR_NO_RESULT);
     cleanup_app(&app);
     remove_trace(path);
 }
@@ -1254,8 +1254,8 @@ static void instruction_details(void) {
     free(inst->instruction);
     inst->instruction = strdup("add a0, a1, a2 -- operands and metadata beyond the sidebar \001\xff");
     inst->stages[1].source = 1;
-    win->lane_sources = malloc(sizeof(char *));
-    win->lane_sources[0] = strdup("fpu.log");
+    win->lane_sources = malloc(sizeof(*win->lane_sources));
+    win->lane_sources[0] = (TraceSource){.name = strdup("fpu.log")};
     win->lane_sources_amount = 1;
     win->first_subrow = 1;
     render(&app);
@@ -1355,10 +1355,10 @@ static void searchable_help(void) {
     screen_contains(0, "Izumi help");
     screen_contains(7, "> :help");
 
-    type_keys(&app, "MARKER");
+    type_keys(&app, "TIMELINE");
     render(&app);
-    screen_contains(5, ":createtimeline 120");
-    screen_contains(8, ":movetimeline / :mvtime");
+    screen_contains(5, ":createmarker 120");
+    screen_contains(8, ":movemarker / :mvmark");
     parse_input(&app, KEY_DOWN);
     parse_input(&app, KEY_DOWN);
     parse_input(&app, KEY_DOWN); // Stop at the last of three matches.
@@ -1366,11 +1366,11 @@ static void searchable_help(void) {
     CHECK(resizeterm(5, 28) == OK);
     CHECK(parse_input(&app, KEY_RESIZE));
     render(&app);
-    screen_contains(3, "> :removetimeline");
+    screen_contains(3, "> :removemarker");
     parse_input(&app, KEY_UP);
     CHECK(resizeterm(30, 100) == OK);
     render(&app);
-    screen_contains(4, ":movetimeline <index> <cycle>");
+    screen_contains(4, ":movemarker <index> <cycle>");
 
     parse_input(&app, '!');
     render(&app);
@@ -1379,7 +1379,7 @@ static void searchable_help(void) {
     CHECK(app.mode == HELP);
     parse_input(&app, KEY_BACKSPACE);
     render(&app);
-    screen_contains(7, "> :createtimeline");
+    screen_contains(7, "> :createmarker");
     parse_input(&app, 27);
     render(&app);
     CHECK(app.mode == NORMAL && win->first_instruction == 256 && win->first_cycle == cycle);
@@ -1503,7 +1503,7 @@ static void recent_traces(void) {
     CHECK(parse_input(&restored, '\n') && restored.error == ERROR_FILE_NOT_EXISTS);
     CHECK(command(&restored, "recent") == NO_ERROR);
     CHECK(parse_input(&restored, '\n') && restored.error == NO_ERROR);
-    CHECK(strcmp(restored.windows[0]->filename, file) == 0);
+    CHECK(strcmp(restored.windows[0]->trace_watch.path, first) == 0);
 
     unsetenv("XDG_STATE_HOME");
     unsetenv("HOME");
@@ -1721,7 +1721,7 @@ static void compare_instructions(void) {
     b->first_instruction = 0;
     app.window_focused = 0;
     a->first_subrow = 1;
-    const char *args = "L\t4\t0\t0x30: mul a0, a1 \xff";
+    char args[] = "L\t4\t0\t0x30: mul a0, a1 \xff";
     get_instruction(b->tables_array, 4);
     line_of_data(b->tables_array, args);
     new_stage(b->tables_array, 50, "S\t4\t0\tF");

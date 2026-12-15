@@ -115,7 +115,7 @@ static void spanish(void) {
     for (const char *p = "marcador"; *p; ++p) CHECK(parse_input(&app, *p));
     render(&app);
     CHECK(mvinnstr(0, 0, text, 60) != ERR && strstr(text, "Ayuda de Izumi"));
-    CHECK(mvinnstr(7, 0, text, 60) != ERR && strstr(text, "> :createtimeline"));
+    CHECK(mvinnstr(7, 0, text, 60) != ERR && strstr(text, "> :createmarker"));
     CHECK(parse_input(&app, 27));
 
     free(app.command);

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: izumi_tui 0.2.1\n"
 "Report-Msgid-Bugs-To: https://github.com/Izumi-visualizer/izumi_tui/issues\n"
-"POT-Creation-Date: 2026-12-12 11:12+0100\n"
+"POT-Creation-Date: 2026-12-15 14:22+0100\n"
 "PO-Revision-Date: 2026-11-05 00:00+0100\n"
 "Last-Translator: Marc Marcos\n"
 "Language-Team: Spanish <es@li.org>\n"
@@ -15,81 +15,113 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/include/error.h:46
+#: src/include/error.h:57
 msgid "Wrong command"
 msgstr "Comando incorrecto"
 
-#: src/include/error.h:47
+#: src/include/error.h:58
 msgid "Empty command"
 msgstr "Comando vacío"
 
-#: src/include/error.h:48
+#: src/include/error.h:59
 msgid "Wrong amount of arguments on the command"
 msgstr "Número incorrecto de argumentos en el comando"
 
-#: src/include/error.h:49
+#: src/include/error.h:60
 msgid "Wrong arguments on the command"
 msgstr "Argumentos incorrectos en el comando"
 
-#: src/include/error.h:50
+#: src/include/error.h:61
 msgid "Command with subcommands empty"
 msgstr "Comando con subcomandos vacío"
 
-#: src/include/error.h:51
+#: src/include/error.h:62
 msgid "Error on execution of command"
 msgstr "Error al ejecutar el comando"
 
-#: src/include/error.h:52
+#: src/include/error.h:63
 msgid "File does not exist"
 msgstr "El fichero no existe"
 
-#: src/include/error.h:53
+#: src/include/error.h:64
 msgid "File is not a file"
 msgstr "La ruta no es un fichero regular"
 
-#: src/include/error.h:54
+#: src/include/error.h:65
 msgid "Could not read trace"
 msgstr "No se pudo leer la traza"
 
-#: src/include/error.h:53
+#: src/include/error.h:66
 msgid "No window created"
 msgstr "No se ha creado ninguna ventana"
 
-#: src/include/error.h:55
+#: src/include/error.h:67
 msgid "No trace open on the focused panel"
 msgstr "No hay ninguna traza abierta en el panel activo"
 
-#: src/include/error.h:56
+#: src/include/error.h:68
 msgid "No result on the search"
 msgstr "La búsqueda no ha dado resultados"
 
-#: src/include/error.h:57
+#: src/include/error.h:69
 msgid "Index is bigger than array"
 msgstr "El índice supera el tamaño del vector"
 
+#: src/include/error.h:70
 msgid "Reload failed; keeping the open trace"
 msgstr "No se pudo recargar la traza; se conserva la traza abierta"
 
-#, c-format
-msgid "Panel %lu: trace changed. Reload? [y/N]"
-msgstr "Panel %lu: la traza cambió. ¿Recargar? [y/N]"
-
-msgid "Reload? [y/N]"
-msgstr "¿Recargar? [y/N]"
-#: src/include/error.h:58
+#: src/include/error.h:71
 msgid "No jump in that direction"
 msgstr "No hay ningún salto en esa dirección"
+
+#: src/include/error.h:72
 msgid "No instructions overlap the marker range"
 msgstr "Ninguna instrucción se solapa con el intervalo de los marcadores"
 
+#: src/include/error.h:73
 msgid "Could not write trace clip"
 msgstr "No se pudo escribir el fragmento de traza"
 
+#: src/include/error.h:74
 msgid "Trace clip destination already exists"
 msgstr "El destino del fragmento de traza ya existe"
-#: src/include/error.h:58
+
+#: src/include/error.h:75
 msgid "No instruction on the top row"
 msgstr "No hay ninguna instrucción en la fila superior"
+
+#: src/include/error.h:76
+msgid "No flush burst in that direction"
+msgstr "No hay ningún vaciado del cauce en esa dirección"
+
+#: src/include/error.h:77
+msgid "Select a different panel to compare"
+msgstr "Selecciona otro panel para comparar"
+
+#: src/include/error.h:78
+msgid "Open traces in both panels"
+msgstr "Abre trazas en ambos paneles"
+
+#: src/include/error.h:79
+msgid "No PC to compare in one or both panels"
+msgstr "No hay PC para comparar en uno o ambos paneles"
+
+#: src/include/error.h:80
+msgid "Position both panels on an instruction"
+msgstr "Sitúa ambos paneles en una instrucción"
+
+#: src/commands.c:471
+msgid "PC sequences match to the end"
+msgstr "Las secuencias de PC coinciden hasta el final"
+
+#: src/commands.c:476
+msgid "One PC sequence ends here"
+msgstr "Una secuencia de PC termina aquí"
+
+#: src/commands.c:477
+msgid "First PC divergence"
+msgstr "Primera divergencia de PC"
 
 #: src/main.c:32
 #, c-format
@@ -105,8 +137,6 @@ msgid ""
 "  -h, --help     display this help and exit\n"
 "  -v, --version  display version information and exit\n"
 msgstr ""
-"  -h, --help     muestra esta ayuda y sale\n"
-"  -v, --version  muestra la información de la versión y sale\n"
 
 #: src/help.c:20
 msgid "Browse commands and keyboard shortcuts."
@@ -182,241 +212,361 @@ msgstr "Ajusta el ancho de cada celda de ciclo."
 
 #: src/help.c:46
 msgid "Set an element's foreground, background and optional bold style."
-msgstr "Ajusta el color del texto y del fondo de un elemento y, opcionalmente, la negrita."
+msgstr ""
+"Ajusta el color del texto y del fondo de un elemento y, opcionalmente, la "
+"negrita."
 
-#: src/help.c:48
+#: src/help.c:49
 msgid "Add a marker at a cycle or at the left edge."
 msgstr "Añade un marcador en un ciclo o en el borde izquierdo."
 
-#: src/help.c:50
+#: src/help.c:52
 msgid "Move a marker to another cycle."
 msgstr "Mueve un marcador a otro ciclo."
 
-#: src/help.c:52
+#: src/help.c:55
 msgid "Remove a marker by its index."
 msgstr "Elimina un marcador por su índice."
 
-#: src/help.c:54
+#: src/help.c:57
+msgid "Show the cycle distance between two markers."
+msgstr "Muestra la distancia en ciclos entre dos marcadores."
+
+#: src/help.c:59
+msgid "Jump to a marker's cycle."
+msgstr "Ve al ciclo de un marcador."
+
+#: src/help.c:61
+msgid "Align two panels at their respective markers."
+msgstr "Alinea dos paneles por sus marcadores."
+
+#: src/help.c:63
+msgid "Return to absolute cycle labels."
+msgstr "Vuelve a mostrar los ciclos absolutos."
+
+#: src/help.c:64
+msgid "Export a trace excerpt between markers."
+msgstr "Exporta un fragmento de traza entre marcadores."
+
+#: src/help.c:66
+msgid "Browse recently opened traces."
+msgstr "Consulta las trazas abiertas recientemente."
+
+#: src/help.c:67
+msgid "Show or hide attached trace sources."
+msgstr "Muestra u oculta las trazas adjuntas."
+
+#: src/help.c:68
+msgid "Save the current trace session."
+msgstr "Guarda la sesión de trazas actual."
+
+#: src/help.c:70
+msgid "Restore a saved trace session."
+msgstr "Restaura una sesión de trazas guardada."
+
+#: src/help.c:72
+msgid "Watch open traces for changes."
+msgstr "Detecta cambios en las trazas abiertas."
+
+#: src/help.c:74
+msgid "Toggle fullscreen for the focused panel."
+msgstr "Activa o desactiva la pantalla completa del panel activo."
+
+#: src/help.c:75
+msgid "Set the focused panel's share of the screen."
+msgstr "Fija la proporción de pantalla del panel activo."
+
+#: src/help.c:77
+msgid "Jump to an absolute cycle without changing instruction rows."
+msgstr "Ve a un ciclo absoluto sin cambiar las filas de instrucciones."
+
+#: src/help.c:79
+msgid "Follow the visible instructions' cycles again."
+msgstr "Vuelve a seguir los ciclos de las instrucciones visibles."
+
+#: src/help.c:80
+msgid "Return to the position before the last jump."
+msgstr "Vuelve a la posición anterior al último salto."
+
+#: src/help.c:81
+msgid "Repeat a jump after going back."
+msgstr "Repite un salto después de retroceder."
+
+#: src/help.c:82
+msgid "Clear search highlighting."
+msgstr "Quita el resaltado de búsqueda."
+
+#: src/help.c:83
+msgid "Show matching instructions and optional context."
+msgstr "Muestra las instrucciones que coinciden y, opcionalmente, su contexto."
+
+#: src/help.c:85
+msgid "List instructions with an active stage at a cycle."
+msgstr "Enumera las instrucciones con una etapa activa en un ciclo."
+
+#: src/help.c:87
+msgid "Copy the selected instruction's details to the clipboard or a file."
+msgstr "Copia los detalles de la instrucción al portapapeles o a un archivo."
+
+#: src/help.c:89
+msgid "Jump to the first PC divergence between two panels."
+msgstr "Ve a la primera divergencia de PC entre dos paneles."
+
+#: src/help.c:91
+msgid "Compare the two selected instructions side by side."
+msgstr "Compara en paralelo las dos instrucciones seleccionadas."
+
+#: src/help.c:93
+msgid "Jump to the next flush burst."
+msgstr "Ve al siguiente grupo de instrucciones descartadas."
+
+#: src/help.c:94
+msgid "Jump back to a flush burst."
+msgstr "Retrocede hasta un grupo de instrucciones descartadas."
+
+#: src/help.c:95
 msgid "Exit Izumi."
 msgstr "Sal de Izumi."
 
-#: src/help.c:55
+#: src/help.c:96
 msgid "Move down or up by instruction. The arrow keys also work."
 msgstr "Baja o sube una instrucción. También puedes usar las flechas."
 
-#: src/help.c:57
+#: src/help.c:98
 msgid "Scroll down or up by display row, including inside tall instructions."
-msgstr "Baja o sube una fila de pantalla, incluso dentro de instrucciones de varias filas."
+msgstr ""
+"Baja o sube una fila de pantalla, incluso dentro de instrucciones de varias "
+"filas."
 
-#: src/help.c:59
+#: src/help.c:100
 msgid "Scroll down or up by a page."
 msgstr "Baja o sube una página."
 
-#: src/help.c:60
+#: src/help.c:101
+msgid "Scroll left or right by cycle. The arrow keys also work."
+msgstr "Desplázate a izquierda o derecha por ciclos. También puedes usar las flechas."
+
+#: src/help.c:102
+msgid "Scroll left or right by a cycle page."
+msgstr "Desplázate una página de ciclos a izquierda o derecha."
+
+#: src/help.c:103
 msgid "Go to the next or previous search match."
 msgstr "Ve a la siguiente coincidencia o a la anterior."
 
-#: src/help.c:61
+#: src/help.c:104
+msgid "Inspect the selected instruction."
+msgstr "Inspecciona la instrucción seleccionada."
+
+#: src/help.c:105
+msgid "Recall commands from history."
+msgstr "Recupera comandos del historial."
+
+#: src/help.c:106
 msgid "Enter command mode."
 msgstr "Entra en modo de comandos."
 
-#: src/help.c:62
+#: src/help.c:107
 msgid "Accept a completion in command mode."
 msgstr "Acepta una sugerencia de autocompletado en modo de comandos."
 
-#: src/help.c:63
+#: src/help.c:108
 msgid "Leave command mode or close help."
 msgstr "Sal del modo de comandos o cierra la ayuda."
 
-#: src/help.c:152
+#: src/help.c:197
 msgid "Izumi help"
 msgstr "Ayuda de Izumi"
 
-#: src/help.c:155
+#: src/help.c:200
 msgid "Filter: "
 msgstr "Filtro: "
 
-#: src/help.c:158
+#: src/help.c:203
 msgid "Up/Down: select  Enter: copy command  Esc: close"
 msgstr "Arriba/abajo: selecciona  Intro: copia el comando  Esc: cierra"
 
-#: src/help.c:169
+#: src/help.c:214
 msgid "No matching commands or shortcuts"
 msgstr "No hay comandos ni atajos que coincidan"
 
-#: src/window.c:318
+#: src/window.c:455
 #, c-format
 msgid "Lane %lu"
 msgstr "Carril %lu"
 
-#: src/window.c:607
+#: src/window.c:692
 #, c-format
 msgid "Instruction ID: %lu"
 msgstr "ID de la instrucción: %lu"
 
-#: src/window.c:489
+#: src/window.c:694
 msgid "PC:"
 msgstr "PC:"
 
-#: src/window.c:490 src/window.c:492
+#: src/window.c:695 src/window.c:697 src/window.c:821 src/window.c:824
+#: src/window.c:825
 msgid "Unavailable"
 msgstr "No disponible"
 
-#: src/window.c:491
+#: src/window.c:696
 msgid "Disassembly:"
 msgstr "Desensamblado:"
 
-#: src/window.c:493
+#: src/window.c:698
 msgid "Stages:"
 msgstr "Etapas:"
 
-#: src/window.c:493
+#: src/window.c:698 src/window.c:827 src/window.c:828
 msgid "No stages recorded"
 msgstr "No se ha registrado ninguna etapa"
 
-#: src/window.c:501
+#: src/window.c:706
 #, c-format
 msgid "Start: %lu  Duration: open"
 msgstr "Inicio: %lu  Duración: abierta"
 
-#: src/window.c:503
+#: src/window.c:708
 #, c-format
 msgid "Start: %lu  Duration: %lu cycles"
 msgstr "Inicio: %lu  Duración: %lu ciclos"
 
-#: src/window.c:514
+#: src/window.c:719
 msgid "Instruction details"
 msgstr "Detalles de la instrucción"
 
-#: src/window.c:516
+#: src/window.c:721
 msgid "Esc: close   Up/Down, PgUp/PgDn: scroll"
 msgstr "Esc: cerrar   Flechas, RePág/AvPág: desplazar"
 
-#: src/window.c:714
-#, c-format
-msgid "Marker %lu at cycle %lu"
-msgstr "Marcador %lu, ciclo %lu"
-
-#, c-format
-msgid "%c%lu: Marker %lu at cycle %lu"
-msgstr "%c%lu: Marcador %lu, ciclo %lu"
-
-#, c-format
-msgid "Delta: %lu cycles"
-msgstr "Diferencia: %lu ciclos"
-
-#, c-format
-msgid "Exported instructions: %lu"
-msgstr "Instrucciones exportadas: %lu"
-
-#. TRANSLATORS: names of the modes shown in the status bar.
-#: src/window.c:786
-msgid "COMMAND"
-msgstr "COMANDO"
-
-#: src/window.c:786
-msgid "NORMAL"
-msgstr "NORMAL"
-
-#: src/window.c:799
-#, c-format
-msgid "Empty rows: %s"
-msgstr "Filas vacías: %s"
-
-#: src/window.c:800
-msgid "on"
-msgstr "sí"
-
-#: src/window.c:800
-msgid "off"
-msgstr "no"
-
-#: src/window.c:752
-msgid "Trace sources"
-msgstr "Fuentes de traza"
-
-#: src/window.c:759
-msgid "primary"
-msgstr "principal"
-
-#: src/window.c:760
-msgid "hidden"
-msgstr "oculta"
-
-#: src/window.c:760
-msgid "shown"
-msgstr "visible"
-
-#: src/window.c:771
-msgid "Up/Down: select   Space: toggle   Esc: close"
-msgstr "Arriba/abajo: selecciona   Espacio: muestra u oculta   Esc: cierra"
-msgid "Instruction summary saved"
-msgstr "Resumen de la instrucción guardado"
-
-msgid "Instruction summary sent to terminal clipboard"
-msgstr "Resumen enviado al portapapeles del terminal"
-msgid "Recent traces"
-msgstr "Trazas recientes"
-
-msgid "No recent traces"
-msgstr "No hay trazas recientes"
-
-msgid "Up/Down: select   Enter: open   Esc: close"
-msgstr "Arriba/Abajo: seleccionar   Intro: abrir   Esc: cerrar"
-#, c-format
-msgid "Active at cycle %<PRIu64> | Instructions: %zu"
-msgstr "Activas en el ciclo %<PRIu64> | Instrucciones: %zu"
-
-msgid "Up/Down: select   Enter: jump   Esc: close"
-msgstr "Arriba/Abajo: seleccionar   Intro: saltar   Esc: cerrar"
-msgid "No flush burst in that direction"
-msgstr "No hay ningún vaciado del cauce en esa dirección"
-msgid "Select a different panel to compare"
-msgstr "Selecciona otro panel para comparar"
-
-msgid "Open traces in both panels"
-msgstr "Abre trazas en ambos paneles"
-
-msgid "No PC to compare in one or both panels"
-msgstr "No hay PC para comparar en uno o ambos paneles"
-
-msgid "PC sequences match to the end"
-msgstr "Las secuencias de PC coinciden hasta el final"
-
-msgid "One PC sequence ends here"
-msgstr "Una secuencia de PC termina aquí"
-
-msgid "First PC divergence"
-msgstr "Primera divergencia de PC"
-
-msgid "Position both panels on an instruction"
-msgstr "Sitúa ambos paneles en una instrucción"
-
+#: src/window.c:814
 #, c-format
 msgid "Panel %lu / instruction %lu"
 msgstr "Panel %lu / instrucción %lu"
 
-msgid "Unavailable"
-msgstr "No disponible"
-
+#: src/window.c:827 src/window.c:828
 msgid "Stages (relative cycles)"
 msgstr "Etapas (ciclos relativos)"
 
-msgid "No stages recorded"
-msgstr "Sin etapas registradas"
-
+#: src/window.c:844
 #, c-format
 msgid "Start: +%lu  Duration: open"
 msgstr "Inicio: +%lu  Duración: abierta"
 
+#: src/window.c:846
 #, c-format
 msgid "Start: +%lu  Duration: %lu"
 msgstr "Inicio: +%lu  Duración: %lu"
 
+#: src/window.c:859
 msgid "Instruction comparison"
 msgstr "Comparación de instrucciones"
 
+#: src/window.c:861
 msgid "Esc: close   Up/Down: scroll"
 msgstr "Esc: cerrar   Arriba/Abajo: desplazar"
+
+#: src/window.c:1134
+#, c-format
+msgid "%c%lu: Marker %lu at cycle %lu"
+msgstr "%c%lu: Marcador %lu, ciclo %lu"
+
+#: src/window.c:1137
+#, c-format
+msgid "Marker %lu at cycle %lu"
+msgstr "Marcador %lu, ciclo %lu"
+
+#. TRANSLATORS: name of the mode shown in the status bar.
+#: src/window.c:1205
+msgid "NORMAL"
+msgstr "NORMAL"
+
+#. TRANSLATORS: name of the mode shown in the status bar.
+#: src/window.c:1209
+msgid "COMMAND"
+msgstr "COMANDO"
+
+#: src/window.c:1253
+#, c-format
+msgid "Empty rows: %s"
+msgstr "Filas vacías: %s"
+
+#: src/window.c:1253
+msgid "on"
+msgstr "sí"
+
+#: src/window.c:1253
+msgid "off"
+msgstr "no"
+
+#: src/window.c:1256
 msgid "Filtered (Esc to clear)"
 msgstr "Filtrado (Esc para quitar el filtro)"
+
+#: src/window.c:1280
+#, c-format
+msgid "Delta: %lu cycles"
+msgstr "Diferencia: %lu ciclos"
+
+#: src/window.c:1288
+#, c-format
+msgid "Exported instructions: %lu"
+msgstr "Instrucciones exportadas: %lu"
+
+#: src/window.c:1307
+#, c-format
+msgid "Panel %lu: trace changed. Reload? [y/N]"
+msgstr "Panel %lu: la traza cambió. ¿Recargar? [y/N]"
+
+#: src/window.c:1312 src/window.c:1321
+msgid "Reload? [y/N]"
+msgstr "¿Recargar? [y/N]"
+
+#: src/window.c:1336
+msgid "Trace sources"
+msgstr "Fuentes de traza"
+
+#: src/window.c:1343
+msgid "primary"
+msgstr "principal"
+
+#: src/window.c:1344
+msgid "hidden"
+msgstr "oculta"
+
+#: src/window.c:1344
+msgid "shown"
+msgstr "visible"
+
+#: src/window.c:1355
+msgid "Up/Down: select   Space: toggle   Esc: close"
+msgstr "Arriba/abajo: selecciona   Espacio: muestra u oculta   Esc: cierra"
+
+#: src/copyinst.c:91
+msgid "Instruction summary saved"
+msgstr "Resumen de la instrucción guardado"
+
+#: src/copyinst.c:102
+msgid "Instruction summary sent to terminal clipboard"
+msgstr "Resumen enviado al portapapeles del terminal"
+
+#: src/recent.c:184
+msgid "Recent traces"
+msgstr "Trazas recientes"
+
+#: src/recent.c:186
+msgid "No recent traces"
+msgstr "No hay trazas recientes"
+
+#: src/recent.c:210
+msgid "Up/Down: select   Enter: open   Esc: close"
+msgstr "Arriba/Abajo: seleccionar   Intro: abrir   Esc: cerrar"
+
+#: src/active_at.c:86
+#, c-format
+msgid "Active at cycle %<PRIu64> | Instructions: %zu"
+msgstr "Activas en el ciclo %<PRIu64> | Instrucciones: %zu"
+
+#: src/active_at.c:103
+msgid "Up/Down: select   Enter: jump   Esc: close"
+msgstr "Arriba/Abajo: seleccionar   Intro: saltar   Esc: cerrar"
