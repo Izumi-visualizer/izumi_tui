@@ -4,6 +4,7 @@ import fcntl
 import os
 from pathlib import Path
 import pty
+import re
 import select
 import signal
 import struct
@@ -75,7 +76,7 @@ def main():
             drain_until(b"trace.log")
             fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 18, 70, 0, 0))
             os.kill(process.pid, signal.SIGWINCH)
-            os.write(master, b":findinst nop\n:set show_empty_rows off\n")
+            os.write(master, b":findinst nop\n:nohighlight\n:set show_empty_rows off\n")
             drain_until(b"off")
             os.write(master, b":attach " + os.fsencode(attached) + b"\n")
             drain_until(b"attached-initial")
@@ -147,6 +148,9 @@ def main():
                   "sanitizer diagnostic in terminal output")
             check(b"No result" not in output,
                   "CLI trace was not loaded into the focused panel after config-created panels")
+            for rendition in (b"7", b"4"):  # Reverse video and underline.
+                sgr = rb"\x1b\[(?:[0-9]+;)*" + rendition + rb"(?:;[0-9]+)*m"
+                check(re.search(sgr, output) is not None, f"Search rendition {rendition!r} missing")
         finally:
             if process.poll() is None:
                 process.kill()

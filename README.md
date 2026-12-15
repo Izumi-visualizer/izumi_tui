@@ -175,6 +175,7 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:back` | Return to the previous view in the focused panel's jump history |
 | `:forward` | Go forward in the focused panel's jump history |
 | `:jumpmarker (index)` | Put the indicated marker's cycle at the left edge without changing the instruction |
+| `:nohighlight` | Clear search highlights in the focused panel |
 | `:newpanel` | Create a new panel |
 | `:maximize` | Toggle fullscreen for the focused panel, keeping the status line and restoring the split afterward |
 | `:resizepanel <percent>` | Give the focused panel a share of the available rows in the split view, from 1 to 99 |
@@ -241,6 +242,12 @@ Opening a new primary trace clears that panel's history. A marker jump or
 history restore keeps its cycle at the left edge until you scroll or search
 to another row. Use `:ctime <cycle>` to create a marker and its displayed
 zero-based index with `:jumpmarker`.
+
+After a successful `:findpc` or `:findinst`, matching instructions are
+underlined in that panel's instruction column. The last selected match has
+inverted colors. Use `n`/`N` to move between matches. `:nohighlight` hides
+the marks until the next successful `:findpc` or `:findinst`; `n`/`N` still
+work. Opening a new primary trace clears that panel's search.
 
 Paths passed to `:open`/`:o` and `:attach`/`:at` support `~/…` using `$HOME`
 and `~username/…` using that user's home directory. Autocomplete uses the same

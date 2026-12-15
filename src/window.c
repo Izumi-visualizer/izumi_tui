@@ -439,7 +439,7 @@ static void lane_label(WindowData *win_data, LaneId lane, char *buffer, size_t s
 
 static void print_instruction_rows(ApplicationData *app_data, WindowData *win_data,
         Configuration *config, Instruction *inst, uint64_t y, uint64_t first_cycle,
-        uint64_t index, uint64_t skip, uint64_t rows) {
+        uint64_t index, uint64_t skip, uint64_t rows, int highlight) {
     LaneId *lanes;
     uint64_t lane_count = instruction_lanes(win_data, inst, &lanes);
     bool multiple = lane_count > 1;
@@ -453,6 +453,10 @@ static void print_instruction_rows(ApplicationData *app_data, WindowData *win_da
             for (uint64_t x = sidebar; x < width-1; x += stride < width ? stride : width)
                 mvwaddch(win_data->win, y+r, x, ACS_VLINE);
         if (inst == NULL || !inst->valid || sidebar < 2) continue;
+        if (highlight) {
+            wattron(win_data->win, highlight);
+            mvwhline(win_data->win, y+r, 1, ' ', sidebar-1);
+        }
         char *label = NULL;
         if (logical == 0) {
             if (multiple) {
@@ -483,6 +487,7 @@ static void print_instruction_rows(ApplicationData *app_data, WindowData *win_da
             mvwaddnstr(win_data->win, y+r, 1, label, sidebar-1);
             free(label);
         }
+        if (highlight) wattroff(win_data->win, highlight);
     }
     disable_colors_win(app_data, win_data, COLOR_TEXT);
 
@@ -542,7 +547,7 @@ void print_instruction(ApplicationData *app_data, WindowData *win_data, Configur
     if (win_data->height < 2 || y >= win_data->height-1) return;
     uint64_t rows = instruction_height(win_data, inst);
     if (rows > win_data->height-1-y) rows = win_data->height-1-y;
-    print_instruction_rows(app_data, win_data, config, inst, y, *first_cycle, index, 0, rows);
+    print_instruction_rows(app_data, win_data, config, inst, y, *first_cycle, index, 0, rows, 0);
 }
 
 static Instruction *instruction_at(WindowData *win_data, uint64_t index) {
@@ -734,10 +739,30 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
         // later lane/instruction with an earlier stage shifts only part of the view.
         if (have_stage) win_data->first_cycle = earliest;
         uint64_t y = 1;
+        const SearchData *search = &win_data->last_search;
+        uint64_t searched_table = UINT64_MAX;
+        FindResult match = {0};
         for (uint64_t i = 0; i < count; ++i) {
+            uint64_t id = visible[i].id;
+            int highlight = 0;
+            if (search->highlight && visible[i].inst != NULL && visible[i].inst->valid) {
+                uint64_t table = id/256;
+                uint64_t offset = id%256;
+                if (table != searched_table || (match.valid && match.position < offset)) {
+                    // Bound the normal finder to this table. It returns an
+                    // offset within the table; reuse that result for later rows.
+                    InstructionTableArray view = {
+                        .tables = &win_data->tables_array->tables[table], .qtty_tables = 1
+                    };
+                    match = find(&view, search->pattern, search->data_kind, DOWN, offset);
+                    searched_table = table;
+                }
+                if (match.valid && match.position == offset)
+                    highlight = id == search->position ? A_REVERSE : A_UNDERLINE;
+            }
             print_instruction_rows(app_data, win_data, &app_data->config,
-                visible[i].inst, y, win_data->first_cycle, visible[i].id,
-                visible[i].skip, visible[i].rows);
+                visible[i].inst, y, win_data->first_cycle, id,
+                visible[i].skip, visible[i].rows, highlight);
             y += visible[i].rows;
         }
         free(visible);

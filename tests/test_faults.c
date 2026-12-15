@@ -201,6 +201,26 @@ static void attachment_allocation_failures(void) {
     remove_trace(path);
 }
 
+static void search_allocation_failure(void) {
+    InstructionTableArray tables = {0};
+    get_instruction(&tables, 0);
+    line_of_data(&tables, "L\t0\t0\t0x10: add a0");
+    get_instruction(&tables, 1);
+    line_of_data(&tables, "L\t1\t0\t0x11: nop");
+    WindowData window = {.tables_array = &tables};
+    WindowData *windows[] = {&window};
+    ApplicationData app = {.windows = windows, .windows_qtty = 1};
+    app.command = "findinst add";
+    CHECK(run_command(&app) == NO_ERROR);
+    app.command = "findinst nop";
+    strdup_after = 0;
+    CHECK(run_command(&app) == ERROR_ON_EXE);
+    CHECK(strcmp(window.last_search.pattern, "add") == 0);
+    CHECK(window.last_search.highlight && window.first_instruction == 0);
+    free(window.last_search.pattern);
+    free_InstructionTableArray(&tables);
+}
+
 int main(void) {
     RUN(config_allocation_failures);
     RUN(path_allocation_failures);
@@ -208,5 +228,6 @@ int main(void) {
     RUN(session_and_window_failures);
     RUN(clip_failures);
     RUN(attachment_allocation_failures);
+    RUN(search_allocation_failure);
     return EXIT_SUCCESS;
 }

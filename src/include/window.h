@@ -95,6 +95,8 @@ typedef enum Mode_e Mode;
 struct SearchData_s {
     char *pattern;
     FindDataKind data_kind;
+    uint64_t position;
+    bool highlight;
 };
 
 typedef struct SearchData_s SearchData;

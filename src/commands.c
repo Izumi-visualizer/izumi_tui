@@ -364,9 +364,9 @@ ErrorKind jumpmarker_cb(ApplicationData *app_data, const char *argv[]) {
     WindowData *window = app_data->windows[app_data->window_focused];
     uint64_t index;
     if (!parse_u64(argv[0], &index)) return ERROR_WRONG_ARGS;
-    if (index >= window->timelines_amount) return ERROR_IDX_BIGGER;
+    if (index >= window->marker_count) return ERROR_IDX_BIGGER;
 
-    uint64_t cycle = window->timelines[index];
+    uint64_t cycle = window->markers[index].cycle;
     if (cycle != window->first_cycle) {
         start_jump(window);
         window->first_cycle = cycle;
@@ -383,57 +383,58 @@ static void jump_to_instruction(WindowData *window, uint64_t instruction) {
     window->cycle_pinned = false;
 }
 
-static ErrorKind find_and_jump(ApplicationData *app_data, const char *pattern, FindDataKind kind) {
+static ErrorKind find_and_select(ApplicationData *app_data, const char *pattern, FindDataKind kind) {
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
     WindowData *window = app_data->windows[app_data->window_focused];
     FindResult result = find(window->tables_array, pattern, kind, DOWN, window->first_instruction);
     if (!result.valid) return ERROR_NO_RESULT;
 
-    jump_to_instruction(window, result.position);
+    char *copy = strdup(pattern);
+    if (copy == NULL) return ERROR_ON_EXE;
     free(window->last_search.pattern);
-    window->last_search.pattern = strdup(pattern);
-    window->last_search.data_kind = kind;
+    window->last_search = (SearchData){
+        .pattern = copy, .data_kind = kind, .position = result.position, .highlight = true
+    };
+    jump_to_instruction(window, result.position);
     return NO_ERROR;
 }
 
 ErrorKind findpc_cb(ApplicationData *app_data, const char * argv[]) {
-    return find_and_jump(app_data, argv[0], PC);
+    return find_and_select(app_data, argv[0], PC);
 }
 
 ErrorKind findinst_cb(ApplicationData *app_data, const char * argv[]) {
-    return find_and_jump(app_data, argv[0], INST);
+    return find_and_select(app_data, argv[0], INST);
 }
 
-ErrorKind next_cb(ApplicationData *app_data) {
+static ErrorKind repeat_search(ApplicationData *app_data, SearchDirection direction) {
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    WindowData *window = app_data->windows[app_data->window_focused];
+    SearchData *search = &window->last_search;
+    uint64_t start = window->first_instruction;
+    if (search->pattern == NULL ||
+        (direction == UP ? start == 0 : start == UINT64_MAX)) return ERROR_NO_RESULT;
 
-    if (app_data->windows[app_data->window_focused]->last_search.pattern == NULL) return ERROR_NO_RESULT;
-
-    char *pattern = app_data->windows[app_data->window_focused]->last_search.pattern;
-
-    if (app_data->windows[app_data->window_focused]->first_instruction == UINT64_MAX) return ERROR_NO_RESULT;
-    FindResult result = find(app_data->windows[app_data->window_focused]->tables_array, pattern, app_data->windows[app_data->window_focused]->last_search.data_kind, DOWN, app_data->windows[app_data->window_focused]->first_instruction + 1);
+    FindResult result = find(window->tables_array, search->pattern, search->data_kind,
+                             direction, direction == UP ? start - 1 : start + 1);
     if (!result.valid) return ERROR_NO_RESULT;
 
-    jump_to_instruction(app_data->windows[app_data->window_focused], result.position);
-
+    search->position = result.position;
+    jump_to_instruction(window, result.position);
     return NO_ERROR;
 }
 
+ErrorKind next_cb(ApplicationData *app_data) {
+    return repeat_search(app_data, DOWN);
+}
+
 ErrorKind prev_cb(ApplicationData *app_data) {
+    return repeat_search(app_data, UP);
+}
+
+ErrorKind nohighlight_cb(ApplicationData *app_data) {
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
-
-    if (app_data->windows[app_data->window_focused]->last_search.pattern == NULL) return ERROR_NO_RESULT;
-
-    char *pattern = app_data->windows[app_data->window_focused]->last_search.pattern;
-
-    if (app_data->windows[app_data->window_focused]->first_instruction == 0) return ERROR_NO_RESULT;
-
-    FindResult result = find(app_data->windows[app_data->window_focused]->tables_array, pattern, app_data->windows[app_data->window_focused]->last_search.data_kind, UP, app_data->windows[app_data->window_focused]->first_instruction - 1);
-    if (!result.valid) return ERROR_NO_RESULT;
-
-    jump_to_instruction(app_data->windows[app_data->window_focused], result.position);
-
+    app_data->windows[app_data->window_focused]->last_search.highlight = false;
     return NO_ERROR;
 }
 
