@@ -220,6 +220,12 @@ This toggle cannot create rows for instructions absent from the trace's ID
 space: a file containing only sequential IDs for accepted FPU operations has
 no gaps to reveal.
 
+With `:set watch_files on`, changes to the primary trace or an attached trace
+bring up a confirmation dialog. Press `y` to reload that panel's
+trace sources while keeping its markers and scroll position, or `n`/Escape
+to keep the currently displayed data. A failed reload also keeps the open
+trace. Add `set watch_files on` to your Izumi configuration to enable it at
+startup.
 
 Use `h`/`l` or the left/right arrows to scroll the timeline by one cycle.
 `50l` scrolls by 50 cycles; `H`/`L` scroll by one screen of cycles and also
@@ -228,3 +234,118 @@ each panel's visible width for page moves. The instruction rows stay in place,
 and the chosen cycle stays fixed through vertical scrolling and resize. Use
 `:autocycle` to resume automatic positioning; opening another trace also
 restores it.
+
+> [!IMPORTANT]
+> Information for the `:set color` command
+>
+> The `<element>` option can be one of the following:
+> - `text` Sets the color of the text shown on the screen
+> - `commands` Sets the color of the commands shown on the bottom of the screen when typing one
+> - `box` Sets the color of the box around the window
+> - `status` Sets the color of the status of the application at the bar on the bottom of the screen
+> - `error_text` Sets the color of the text shown on errors
+> - `timeline` Sets the color of the timelines generated
+> - `stage_1` Sets the color of the first stage of the pipeline
+> - `stage_2` Sets the color of the second stage of the pipeline
+> - `stage_3` Sets the color of the third stage of the pipeline
+> - `stage_4` Sets the color of the fourth stage of the pipeline
+> - `stage_5` Sets the color of the fifth stage of the pipeline
+> - `stage_6` Sets the color of the sixth stage of the pipeline
+> If there are more than six stages, the color of the seventh and following stages will return to the color of the first stage and repeat the cycle.
+>
+> It requires the color to be one of the list:
+> - `black`
+> - `white`
+> - `red`
+> - `green`
+> - `yellow`
+> - `blue`
+> - `magenta`
+> - `cyan`
+>
+> The `<bold>` option is optional. If you want to set a color to bold, just add `bold` at the end of the command.
+
+### Keybindings
+
+| Key | Description |
+|-----|-------------|
+| `n` | Next appearance of the last search |
+| `N` | Previous appearance of the last search |
+| `j` | Move down |
+| `KEY_DOWN` | Move down |
+| `k` | Move up |
+| `KEY_UP` | Move up |
+| `J` / `K` | Scroll down/up by one screen row, including within a tall instruction |
+| `PageDown` / `PageUp` | Scroll down/up by a page of screen rows |
+| `↑` / `↓` in command mode | Browse earlier/later submitted commands |
+
+Press `:` and `↑` to recall a command. You can edit it before pressing Enter.
+Press `↓` past the newest entry to return to the draft you were typing. Izumi
+keeps up to 100 entries for the current run.
+
+### Saved debug sessions
+
+Use `:createmarker 140 "stall start"` to label a cycle, then
+`:savesession "debug session.izumi"` to save your panels, open traces,
+attachments, positions, and markers. The session also keeps the focused panel,
+panel sync, and empty-row display setting.
+
+`:opensession "debug session.izumi"` replaces the current panels after all
+referenced traces load successfully. If a file is missing or unreadable, your
+current panels stay open. The session references the traces by paths relative
+to the session file; it does not copy their contents. Move or share the session
+and traces together, keeping their relative layout. Saving again replaces the
+session file atomically.
+
+### Multiple lanes
+
+Kanata `S` and `E` records identify their lane with the second argument after
+the instruction ID. Izumi displays all active lanes of an instruction on
+separate stacked subrows, on one shared cycle axis. Lane IDs are shown next to
+the subrows and sorted numerically; gaps in the lane numbers do not reserve
+blank lines. Lane 1 (commonly stalls) is stacked like any other lane.
+
+An instruction with multiple active lanes has one header showing its instruction
+ID, PC and label, followed by `Lane 0`, `Lane 1`, etc. Only lanes with a positive
+duration or an unfinished stage are shown. Single-lane instructions retain the
+existing two-line layout. `:set stage_width <n>` controls stage-name truncation
+as before. Instruction IDs are not renumbered, and `:toggleemptyrows` still
+controls entire empty instruction rows independently.
+
+`j`/`k` navigate by instruction, while `J`/`K` and PageDown/PageUp let you
+reach lower lanes of an instruction taller than the panel. Numeric prefixes
+work with `J`/`K`. Searching or opening a trace resets the within-instruction
+scroll offset. Resizing and timelines clip lane content to the available panel
+area.
+
+### Attaching other traces
+
+Pass a gzip-compressed trace directly to `izumi run.kanata.gz`, `:open`, or
+`:attach`. Izumi detects gzip from the file contents and decompresses it as
+it reads. A corrupt trace fails to open or attach without replacing an
+already open trace.
+
+`:attach <path>` parses another Kanata trace and merges its lanes into the
+focused panel, matching instructions by ID. This is how CVFPU traces can be
+viewed alongside the core trace from the same run: open the core trace, then
+attach each CVFPU log. Stage cycles keep their original values, so both traces
+share the same horizontal axis.
+
+Each attached file becomes a new source. Lanes from the primary file are
+labelled `Lane N`; lanes from attached files are labelled with the file's
+basename and lane, e.g. `fpuv_top.kanata.log:1`. Identical lane IDs from
+different files therefore remain distinct lanes. Repeating `:attach` merges
+additional files. Instructions that exist only in an attached trace are added
+with that trace's labels; the primary trace's PC, disassembly and labels are
+never overwritten. Opening a new primary trace with `:open` clears all attached
+sources. There is no detach command yet.
+
+## Screenshot
+
+![Screenshot](.github/screenshot.png)
+
+I know it's not the best looking tool, but it's a start (now it has colors :D).
+
+---
+
+![Izumi Konata](https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fstatic.zerochan.net%2FIzumi.Konata.full.955876.jpg&f=1&nofb=1&ipt=11ebd39eb2229bec63db528410089c03d01dd9a541df01063ee5c809b6c69f58&ipo=images)
