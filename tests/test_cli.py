@@ -38,7 +38,9 @@ def main():
         attached.write_text(trace_text("attached-initial", first=1))
         config = Path(temp) / ".config" / "izumi"
         config.mkdir(parents=True)
-        (config / "config").write_text("newpanel\n")
+        reference = Path(temp) / "reference.log"
+        reference.write_text(trace.read_text())
+        (config / "config").write_text(f"open {reference}\n")
         master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
         process = subprocess.Popen([binary, str(trace)], stdin=slave, stdout=slave,

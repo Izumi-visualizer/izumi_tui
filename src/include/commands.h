@@ -32,6 +32,8 @@ const Command PANEL_COMMANDS[] = {
 CommandNoArgsCallback newpanel_cb;
 CommandArglistCallback closepanel_cb;
 CommandNoArgsCallback closeallpanels_cb;
+CommandNoArgsCallback maximize_cb;
+CommandFixedArglistCallback resizepanel_cb;
 CommandFixedArglistCallback open_cb;
 CommandFixedArglistCallback attach_cb;
 CommandFixedArglistCallback savesession_cb;
@@ -65,6 +67,8 @@ const Command COMMANDS[] = {
     CMD_ARGLIST("closepanel", closepanel_cb),
     CMD_ALIAS("ca", "closeallpanels"),
     CMD_NO_ARGS("closeallpanels", closeallpanels_cb),
+    CMD_NO_ARGS("maximize", maximize_cb),
+    CMD_FIXED_ARGLIST("resizepanel", 1, resizepanel_cb),
     CMD_ALIAS("o", "open"),
     CMD_FIXED_ARGLIST("open", 1, open_cb),
     CMD_ALIAS("at", "attach"),

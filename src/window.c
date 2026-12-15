@@ -35,15 +35,46 @@
 #include "i18n.h"
 
 void get_window_data(WindowData *win_data, ApplicationData *app_data) {
-    uint64_t screen_height = getmaxy(stdscr);
+    uint64_t rows = getmaxy(stdscr) - 1; // Reserve the status line.
+    uint64_t panels = app_data->windows_qtty;
+    uint64_t index = win_data->index;
     win_data->width = getmaxx(stdscr);
-    win_data->height = app_data->windows_qtty ?
-        (screen_height > 1 ? screen_height-1 : 1)/app_data->windows_qtty : 1;
-    if (win_data->height == 0) win_data->height = 1;
-
     win_data->x = 0;
-    win_data->y = win_data->height * win_data->index;
-    if (win_data->y >= screen_height) win_data->y = screen_height - 1;
+    win_data->y = 0;
+    if (panels <= 1 || app_data->panel_maximized || panels > rows) {
+        win_data->height = index == app_data->window_focused ? rows : 0;
+        return;
+    }
+
+    uint64_t split_rows = rows;
+    uint64_t split_panels = panels;
+    uint64_t inserted_rows = 0;
+    const WindowData *sized = app_data->sized_panel;
+    if (sized != NULL) {
+        // Leave two borders and two instruction rows per panel when possible.
+        uint64_t minimum = rows / panels;
+        if (minimum > 4) minimum = 4;
+        uint64_t height = rows * app_data->panel_percent / 100;
+        uint64_t maximum = rows - (panels - 1) * minimum;
+        if (height < minimum) height = minimum;
+        if (height > maximum) height = maximum;
+        split_rows -= height;
+        --split_panels;
+        if (win_data == sized) {
+            win_data->y = split_rows * index / split_panels;
+            win_data->height = height;
+            return;
+        }
+        if (index > sized->index) {
+            --index;
+            inserted_rows = height;
+        }
+    }
+
+    // Cumulative boundaries distribute rounding without leaving blank rows.
+    uint64_t start = split_rows * index / split_panels;
+    win_data->y = start + inserted_rows;
+    win_data->height = split_rows * (index + 1) / split_panels - start;
 }
 
 uint64_t visible_cycle_columns(const WindowData *win_data, const Configuration *config) {
@@ -63,10 +94,12 @@ bool new_window(ApplicationData *app_data) {
         return false;
     }
 
-    ++app_data->windows_qtty;
+    size_t focused = app_data->window_focused;
+    app_data->window_focused = app_data->windows_qtty++;
     get_window_data(win, app_data);
     --app_data->windows_qtty;
-    win->win = newwin(win->height, win->width, win->y, win->x);
+    app_data->window_focused = focused;
+    win->win = newwin(win->height ? win->height : 1, win->width, win->y, win->x);
     WindowData **windows = win->win == NULL ? NULL :
         realloc(app_data->windows, (app_data->windows_qtty + 1) * sizeof(*windows));
     if (windows == NULL) {
@@ -132,6 +165,8 @@ void close_all_panels(ApplicationData *app_data) {
 
     app_data->windows_qtty = 0;
     app_data->window_focused = 0;
+    app_data->panel_maximized = false;
+    app_data->sized_panel = NULL;
     free(app_data->windows);
     app_data->windows = NULL;
 }
@@ -141,9 +176,15 @@ void close_panel(ApplicationData *app_data, uint64_t panel_id) {
 
         if (panel_id >= app_data->windows_qtty) return;
 
+        if (app_data->sized_panel == app_data->windows[panel_id])
+            app_data->sized_panel = NULL;
         close_window(app_data->windows[panel_id]);
 
         app_data->windows_qtty--;
+        if (app_data->windows_qtty < 2) {
+            app_data->panel_maximized = false;
+            app_data->sized_panel = NULL;
+        }
 
         for (uint64_t i = panel_id; i < app_data->windows_qtty; ++i) {
             app_data->windows[i] = app_data->windows[i+1];
@@ -192,6 +233,8 @@ void init_application(ApplicationData *app_data) {
     app_data->windows = NULL;
     app_data->windows_qtty = 0;
     app_data->window_focused = 0;
+    app_data->panel_maximized = false;
+    app_data->sized_panel = NULL;
 
     app_data->mode = NORMAL;
     app_data->command = NULL;
@@ -627,12 +670,12 @@ void scroll_instruction_rows(WindowData *win_data, bool forward, uint64_t count,
 }
 
 void render_window(ApplicationData *app_data, WindowData *win_data) {
-    werase(win_data->win);
-
     get_window_data(win_data, app_data);
+    if (win_data->height == 0) return;
 
-    wresize(win_data->win, win_data->height, win_data->width);
-    mvwin(win_data->win, win_data->y, win_data->x);
+    if (wresize(win_data->win, win_data->height, win_data->width) == ERR ||
+        mvwin(win_data->win, win_data->y, win_data->x) == ERR) return;
+    werase(win_data->win);
 
     bool aligned = win_data->alignment_peer != NULL;
     if (aligned) win_data->first_cycle = win_data->alignment_cycle;
@@ -918,9 +961,8 @@ static void render_reload_dialog(WindowData *pending) {
 }
 
 void render(ApplicationData *app_data) {
-    // Stage stdscr (status bar) before the panels: after a resize ncurses
-    // clears stdscr, and staging it last would paint that blank screen over
-    // the panels until the next keystroke.
+    // Clear areas vacated by panels before staging the new layout.
+    werase(stdscr);
     render_status_bar(app_data);
     wnoutrefresh(stdscr);
 
