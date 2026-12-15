@@ -8,6 +8,7 @@ izumi_core_sources = \
     help.c \
     interact.c \
     session.c \
+    recent.c \
     window.c \
 		utils.c
 

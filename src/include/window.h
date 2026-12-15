@@ -170,6 +170,7 @@ typedef struct {
     size_t position;
     char *draft;
 } CommandHistory;
+#define RECENT_LIMIT 10
 
 struct ApplicationData_s {
     WindowData **windows;
@@ -202,6 +203,11 @@ struct ApplicationData_s {
     uint64_t clip_instructions;
     ErrorKind error;
     const char *copy_notice;
+    char *recent_paths[RECENT_LIMIT];
+    size_t recent_count;
+    size_t recent_selected;
+    bool showing_recent;
+    bool persist_recent;
 };
 
 typedef struct ApplicationData_s ApplicationData;
@@ -220,6 +226,11 @@ void render_window(ApplicationData *app_data, WindowData *win_data);
 
 ErrorKind open_instruction_details(ApplicationData *app_data);
 Instruction *instruction_at(WindowData *win_data, uint64_t index);
+void load_recent_traces(ApplicationData *app_data);
+void record_recent_trace(ApplicationData *app_data, const char *path);
+void free_recent_traces(ApplicationData *app_data);
+void render_recent_traces(ApplicationData *app_data);
+void recent_trace_input(ApplicationData *app_data, int ch);
 
 void move_visible_instruction(WindowData *win_data, bool forward, uint64_t count);
 

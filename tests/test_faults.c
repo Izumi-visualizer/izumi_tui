@@ -1,6 +1,8 @@
 #include <errno.h>
 #include <stdarg.h>
 #include <izumi/parser.h>
+#include <limits.h>
+#include <sys/stat.h>
 #include "test.h"
 #include "clip.h"
 #include "configure.h"
@@ -13,8 +15,10 @@ static int malloc_after = -1, realloc_after = -1, strdup_after = -1;
 static int read_after = -1, fdopen_after = -1, fputs_after = -1;
 static int fprintf_after = -1;
 static int fwrite_after = -1;
+static int flock_after = -1;
 static int calloc_after = -1;
 size_t __real_fwrite(const void *, size_t, size_t, FILE *);
+int __real_flock(int, int);
 void *__real_malloc(size_t);
 void *__real_calloc(size_t, size_t);
 void *__real_realloc(void *, size_t);
@@ -272,6 +276,49 @@ static void copy_summary_io_failures(void) {
     free_InstructionTableArray(&tables);
 }
 
+int __wrap_flock(int fd, int operation) {
+    return fail_now(&flock_after) ? -1 : __real_flock(fd, operation);
+}
+
+static void recent_state_failures(void) {
+    char *old = getenv("XDG_STATE_HOME") ? strdup(getenv("XDG_STATE_HOME")) : NULL;
+    char root[] = "izumi-recent-faults-XXXXXX";
+    CHECK(mkdtemp(root) != NULL);
+    char *absolute = realpath(root, NULL);
+    CHECK(absolute != NULL && setenv("XDG_STATE_HOME", absolute, 1) == 0);
+    ApplicationData app = {.persist_recent = true};
+    ApplicationData disk = {0};
+    flock_after = 0;
+    record_recent_trace(&app, "/lock-failed");
+    CHECK(app.recent_count == 1 && strcmp(app.recent_paths[0], "/lock-failed") == 0);
+    load_recent_traces(&disk);
+    CHECK(disk.recent_count == 0);
+    fdopen_after = 0;
+    record_recent_trace(&app, "/fdopen-failed");
+    CHECK(app.recent_count == 2 && strcmp(app.recent_paths[1], "/lock-failed") == 0);
+    load_recent_traces(&disk);
+    CHECK(disk.recent_count == 0);
+    record_recent_trace(&app, "/persisted");
+    fwrite_after = 0;
+    record_recent_trace(&app, "/write-failed");
+    CHECK(app.recent_count == 4 && strcmp(app.recent_paths[0], "/write-failed") == 0);
+    load_recent_traces(&disk);
+    CHECK(disk.recent_count == 3 && strcmp(disk.recent_paths[0], "/persisted") == 0);
+    free_recent_traces(&disk);
+    char path[PATH_MAX];
+    snprintf(path, sizeof(path), "%s/izumi/recent", absolute);
+    CHECK(unlink(path) == 0 && mkfifo(path, 0600) == 0);
+    load_recent_traces(&disk);
+    CHECK(disk.recent_count == 0);
+    CHECK(unlink(path) == 0);
+    snprintf(path, sizeof(path), "%s/izumi", absolute);
+    CHECK(rmdir(path) == 0 && rmdir(root) == 0);
+    free_recent_traces(&app);
+    free(absolute);
+    if (old) { CHECK(setenv("XDG_STATE_HOME", old, 1) == 0); free(old); }
+    else CHECK(unsetenv("XDG_STATE_HOME") == 0);
+}
+
 int main(void) {
     RUN(config_allocation_failures);
     RUN(path_allocation_failures);
@@ -282,5 +329,6 @@ int main(void) {
     RUN(search_allocation_failure);
     RUN(help_prompt_allocation_failure);
     RUN(copy_summary_io_failures);
+    RUN(recent_state_failures);
     return EXIT_SUCCESS;
 }

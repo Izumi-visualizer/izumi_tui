@@ -71,6 +71,7 @@ int main(int argc, char *argv[]) {
                 window->filename = read_file(argv[i], window->tables_array);
                 if (window->filename == NULL)
                     app_data.error = ERROR_TRACE_READ;
+                else record_recent_trace(&app_data, path);
             }
 
             free(path);

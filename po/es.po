@@ -355,3 +355,11 @@ msgstr "Resumen de la instrucción guardado"
 
 msgid "Instruction summary sent to terminal clipboard"
 msgstr "Resumen enviado al portapapeles del terminal"
+msgid "Recent traces"
+msgstr "Trazas recientes"
+
+msgid "No recent traces"
+msgstr "No hay trazas recientes"
+
+msgid "Up/Down: select   Enter: open   Esc: close"
+msgstr "Arriba/Abajo: seleccionar   Intro: abrir   Esc: cerrar"

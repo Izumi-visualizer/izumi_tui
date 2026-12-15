@@ -350,4 +350,11 @@ msgid "Instruction summary saved"
 msgstr ""
 
 msgid "Instruction summary sent to terminal clipboard"
+msgid "Recent traces"
+msgstr ""
+
+msgid "No recent traces"
+msgstr ""
+
+msgid "Up/Down: select   Enter: open   Esc: close"
 msgstr ""

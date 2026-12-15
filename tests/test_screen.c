@@ -1,5 +1,6 @@
 #include <locale.h>
 #include <izumi/parser.h>
+#include <limits.h>
 
 #include "test.h"
 #include "window.h"
@@ -1447,6 +1448,89 @@ static void instruction_summary_file(void) {
     CHECK(strstr(summary, "Execute | source 0, lane 0 | start 14 | open") != NULL);
     remove_trace(path);
     cleanup_app(&app);
+    cleanup_app(&app);
+}
+
+static void recent_traces(void) {
+    char *old_home = getenv("HOME") ? strdup(getenv("HOME")) : NULL;
+    char *old_state = getenv("XDG_STATE_HOME") ? strdup(getenv("XDG_STATE_HOME")) : NULL;
+    char root[] = "izumi-recent-XXXXXX";
+    CHECK(mkdtemp(root) != NULL);
+    char *absolute = realpath(root, NULL);
+    CHECK(absolute != NULL && setenv("XDG_STATE_HOME", absolute, 1) == 0);
+
+    ApplicationData app = {.persist_recent = true, .error = NO_ERROR};
+    CHECK(command(&app, "recent") == NO_ERROR);
+    parse_input(&app, KEY_ENTER);
+    render(&app);
+    char text[100];
+    CHECK(mvinnstr(1, 0, text, 80) != ERR && strstr(text, "No recent traces") != NULL);
+    parse_input(&app, 27);
+    char *file = trace_file("Kanata\t0004\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\n");
+    char cmd[100];
+    snprintf(cmd, sizeof(cmd), "open %s", file);
+    CHECK(command(&app, cmd) == NO_ERROR && app.recent_count == 1);
+    char *first = realpath(file, NULL);
+    CHECK(first != NULL && strcmp(app.recent_paths[0], first) == 0);
+    CHECK(command(&app, cmd) == NO_ERROR && app.recent_count == 1);
+    for (unsigned i = 0; i < RECENT_LIMIT + 2; ++i) {
+        char path[PATH_MAX];
+        snprintf(path, sizeof(path), "%s/trace-%u\nlane", absolute, i);
+        record_recent_trace(&app, path);
+    }
+    CHECK(app.recent_count == RECENT_LIMIT && strstr(app.recent_paths[0], "11\nlane") != NULL);
+    record_recent_trace(&app, first);
+    CHECK(strcmp(app.recent_paths[0], first) == 0 && app.recent_count == RECENT_LIMIT);
+
+    ApplicationData restored = {.persist_recent = true};
+    load_recent_traces(&restored);
+    CHECK(restored.recent_count == RECENT_LIMIT);
+    CHECK(strcmp(restored.recent_paths[0], first) == 0);
+    CHECK(strstr(restored.recent_paths[1], "11\nlane") != NULL);
+    CHECK(command(&restored, "recent") == NO_ERROR);
+    CHECK(parse_input(&restored, KEY_UP) && restored.recent_selected == 0);
+    CHECK(parse_input(&restored, KEY_DOWN) && restored.recent_selected == 1);
+    CHECK(parse_input(&restored, 'x') && restored.recent_selected == 1);
+    render(&restored);
+    CHECK(mvinnstr(2, 0, text, 99) != ERR && strstr(text, "11?lane") != NULL);
+    CHECK(resizeterm(6, 14) == OK);
+    render(&restored);
+    CHECK((mvinch(2, 0) & A_CHARTEXT) == '>' && (mvinch(2, 1) & A_CHARTEXT) == '~');
+    CHECK(resizeterm(2, 5) == OK);
+    render(&restored);
+    CHECK(resizeterm(30, 100) == OK);
+    CHECK(parse_input(&restored, KEY_RESIZE) && restored.recent_selected == 1);
+    CHECK(parse_input(&restored, '\n') && restored.error == ERROR_FILE_NOT_EXISTS);
+    CHECK(command(&restored, "recent") == NO_ERROR);
+    CHECK(parse_input(&restored, '\n') && restored.error == NO_ERROR);
+    CHECK(strcmp(restored.windows[0]->filename, file) == 0);
+
+    unsetenv("XDG_STATE_HOME");
+    unsetenv("HOME");
+    record_recent_trace(&restored, "/memory-only");
+    CHECK(strcmp(restored.recent_paths[0], "/memory-only") == 0);
+    CHECK(setenv("HOME", absolute, 1) == 0);
+    load_recent_traces(&restored);  // Default directory is not present.
+    CHECK(setenv("XDG_STATE_HOME", "/dev/null", 1) == 0);
+    record_recent_trace(&restored, "/unavailable-state");
+    CHECK(strcmp(restored.recent_paths[0], "/unavailable-state") == 0);
+
+    if (old_home) { CHECK(setenv("HOME", old_home, 1) == 0); free(old_home); }
+    else CHECK(unsetenv("HOME") == 0);
+    if (old_state) { CHECK(setenv("XDG_STATE_HOME", old_state, 1) == 0); free(old_state); }
+    else CHECK(unsetenv("XDG_STATE_HOME") == 0);
+    char path[PATH_MAX];
+    snprintf(path, sizeof(path), "%s/izumi/recent", absolute);
+    CHECK(unlink(path) == 0);
+    snprintf(path, sizeof(path), "%s/izumi", absolute);
+    CHECK(rmdir(path) == 0 && rmdir(root) == 0);
+    free(first);
+    free(absolute);
+    free_recent_traces(&app);
+    free_recent_traces(&restored);
+    cleanup_app(&app);
+    cleanup_app(&restored);
+    remove_trace(file);
 }
 
 int main(void) {
@@ -1473,6 +1557,7 @@ int main(void) {
     RUN(instruction_details);
     RUN(searchable_help);
     RUN(instruction_summary_file);
+    RUN(recent_traces);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

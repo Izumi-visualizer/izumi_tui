@@ -109,6 +109,7 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     if (!file_data.is_file) { free(expanded); free(path); return ERROR_NOT_A_FILE; }
     WindowData *window = app_data->windows[app_data->window_focused];
     char *filename = read_file(path, window->tables_array);
+    if (filename != NULL) record_recent_trace(app_data, path);
     free(path);
     if (filename == NULL) { free(expanded); return ERROR_TRACE_READ; }
     free(filename);
@@ -121,7 +122,7 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     watch_trace(&window->trace_watch, expanded);
     window->reload_pending = false;
     free(window->last_search.pattern);
-    window->last_search.pattern = NULL;
+    window->last_search = (SearchData){0};
     window->first_subrow = 0;
     window->first_instruction = 0;
     window->first_cycle = 0;

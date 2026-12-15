@@ -355,3 +355,11 @@ msgstr "Resum de la instrucció desat"
 
 msgid "Instruction summary sent to terminal clipboard"
 msgstr "Resum enviat al porta-retalls del terminal"
+msgid "Recent traces"
+msgstr "Traces recents"
+
+msgid "No recent traces"
+msgstr "No hi ha traces recents"
+
+msgid "Up/Down: select   Enter: open   Esc: close"
+msgstr "Amunt/Avall: triar   Retorn: obrir   Esc: tancar"

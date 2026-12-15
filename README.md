@@ -167,6 +167,7 @@ Enter runs the command. Esc closes help and returns to the same trace view.
 | `:quit` | Quit        |
 | `:open (path)`    | Open a file on the current panel |
 | `:o (path)`    | Open a file on the current panel |
+| `:recent` | Choose one of the ten most recently opened primary traces |
 | `:attach (path)` | Merge another trace's lanes into the focused open panel |
 | `:at (path)` | Merge another trace's lanes into the focused open panel |
 | `:savesession <path>` | Save the current debug session |
@@ -266,6 +267,12 @@ to the terminal clipboard using OSC 52. This requires a terminal and any
 multiplexer in between to accept clipboard writes; there is no clipboard
 confirmation from the terminal. Use `:copyinst summary.txt` to write the
 same text to a new file without overwriting an existing one.
+`:recent` lists up to ten primary traces opened on the command line or
+with `:open`, most recent first. Use Up/Down (or `j`/`k`) to select, Enter
+to open the selection in the focused panel, or Esc to close the list.
+Paths are stored locally in `$XDG_STATE_HOME/izumi/recent`
+(default: `$HOME/.local/state/izumi/recent`). If the state directory is
+unavailable, Izumi still remembers traces opened during that run.
 
 > [!NOTE]
 > The `:set` commands are not persistent, so you will need to set them again on the next run.
