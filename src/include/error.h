@@ -39,6 +39,7 @@ enum ErrorKind_e {
     ERROR_CLIP_EMPTY,
     ERROR_CLIP_WRITE,
     ERROR_CLIP_EXISTS,
+    ERROR_NO_INSTRUCTION,
 
     ERRORS_AMOUNT,
     NO_ERROR
@@ -66,6 +67,7 @@ static char *error_msg[ERRORS_AMOUNT] = {
     N_("No instructions overlap the marker range"),
     N_("Could not write trace clip"),
     N_("Trace clip destination already exists"),
+    N_("No instruction on the top row"),
 };
 
 #endif

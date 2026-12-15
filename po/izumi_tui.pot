@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: izumi_tui 0.2.1\n"
 "Report-Msgid-Bugs-To: https://github.com/Izumi-visualizer/izumi_tui/issues\n"
-"POT-Creation-Date: 2026-11-09 10:08+0100\n"
+"POT-Creation-Date: 2026-12-12 10:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,35 +17,35 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/include/error.h:45
+#: src/include/error.h:46
 msgid "Wrong command"
 msgstr ""
 
-#: src/include/error.h:46
+#: src/include/error.h:47
 msgid "Empty command"
 msgstr ""
 
-#: src/include/error.h:47
+#: src/include/error.h:48
 msgid "Wrong amount of arguments on the command"
 msgstr ""
 
-#: src/include/error.h:48
+#: src/include/error.h:49
 msgid "Wrong arguments on the command"
 msgstr ""
 
-#: src/include/error.h:49
+#: src/include/error.h:50
 msgid "Command with subcommands empty"
 msgstr ""
 
-#: src/include/error.h:50
+#: src/include/error.h:51
 msgid "Error on execution of command"
 msgstr ""
 
-#: src/include/error.h:51
+#: src/include/error.h:52
 msgid "File does not exist"
 msgstr ""
 
-#: src/include/error.h:52
+#: src/include/error.h:53
 msgid "File is not a file"
 msgstr ""
 
@@ -57,15 +57,15 @@ msgstr ""
 msgid "No window created"
 msgstr ""
 
-#: src/include/error.h:54
+#: src/include/error.h:55
 msgid "No trace open on the focused panel"
 msgstr ""
 
-#: src/include/error.h:55
+#: src/include/error.h:56
 msgid "No result on the search"
 msgstr ""
 
-#: src/include/error.h:56
+#: src/include/error.h:57
 msgid "Index is bigger than array"
 msgstr ""
 
@@ -86,6 +86,8 @@ msgid "Could not write trace clip"
 msgstr ""
 
 msgid "Trace clip destination already exists"
+#: src/include/error.h:58
+msgid "No instruction on the top row"
 msgstr ""
 
 #: src/main.c:32
@@ -103,12 +105,55 @@ msgid ""
 "  -v, --version  display version information and exit\n"
 msgstr ""
 
-#: src/window.c:266
+#: src/window.c:321
 #, c-format
 msgid "Lane %lu"
 msgstr ""
 
-#: src/window.c:551
+#: src/window.c:487
+#, c-format
+msgid "Instruction ID: %lu"
+msgstr ""
+
+#: src/window.c:489
+msgid "PC:"
+msgstr ""
+
+#: src/window.c:490 src/window.c:492
+msgid "Unavailable"
+msgstr ""
+
+#: src/window.c:491
+msgid "Disassembly:"
+msgstr ""
+
+#: src/window.c:493
+msgid "Stages:"
+msgstr ""
+
+#: src/window.c:493
+msgid "No stages recorded"
+msgstr ""
+
+#: src/window.c:501
+#, c-format
+msgid "Start: %lu  Duration: open"
+msgstr ""
+
+#: src/window.c:503
+#, c-format
+msgid "Start: %lu  Duration: %lu cycles"
+msgstr ""
+
+#: src/window.c:514
+msgid "Instruction details"
+msgstr ""
+
+#: src/window.c:516
+msgid "Esc: close   Up/Down, PgUp/PgDn: scroll"
+msgstr ""
+
+#: src/window.c:714
 #, c-format
 msgid "Marker %lu at cycle %lu"
 msgstr ""
@@ -125,26 +170,25 @@ msgstr ""
 msgid "Exported instructions: %lu"
 msgstr ""
 
-#. TRANSLATORS: name of the mode shown in the status bar.
-#: src/window.c:627
-msgid "NORMAL"
-msgstr ""
-
-#. TRANSLATORS: name of the mode shown in the status bar.
-#: src/window.c:631
+#. TRANSLATORS: names of the modes shown in the status bar.
+#: src/window.c:786
 msgid "COMMAND"
 msgstr ""
 
-#: src/window.c:646
+#: src/window.c:786
+msgid "NORMAL"
+msgstr ""
+
+#: src/window.c:799
 #, c-format
 msgid "Empty rows: %s"
 msgstr ""
 
-#: src/window.c:647
+#: src/window.c:800
 msgid "on"
 msgstr ""
 
-#: src/window.c:647
+#: src/window.c:800
 msgid "off"
 msgstr ""
 

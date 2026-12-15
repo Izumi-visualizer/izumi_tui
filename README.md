@@ -355,6 +355,17 @@ current panels stay open. The session references the traces by paths relative
 to the session file; it does not copy their contents. Move or share the session
 and traces together, keeping their relative layout. Saving again replaces the
 session file atomically.
+| `Enter` | Inspect the top instruction in the focused panel |
+
+### Instruction details
+
+The top row of the focused panel is the current selection. Press `Enter` to
+open a full-screen view with the instruction ID, PC, full disassembly and each
+recorded stage's lane, start cycle and duration. Stages without an end are
+shown as open. Attached stages include their source in the lane label.
+
+Use the arrow keys, `j`/`k`, or `PageDown`/`PageUp` to scroll. Press `Esc`
+to return to the same trace position.
 
 ### Multiple lanes
 

@@ -70,9 +70,18 @@ def main():
                 if not data:
                     break
                 output.extend(data)
-            raise AssertionError(f"PTY did not display {marker!r}: {bytes(output)!r}")
+                check(len(output) <= 1024 * 1024, "excessive terminal output")
+            raise AssertionError(f"PTY did not display {marker!r}: {bytes(output[-1024:])!r}")
 
         try:
+            drain_until(b"trace.log")
+            os.write(master, b"\n")
+            drain_until(b"Start: 0  Duration: 2 cycles")
+            fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 18, 15, 0, 0))
+            os.kill(process.pid, signal.SIGWINCH)
+            os.write(master, b"j")
+            drain_until(b"...")
+            os.write(master, b"\x1b")
             drain_until(b"trace.log")
             fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 18, 70, 0, 0))
             os.kill(process.pid, signal.SIGWINCH)

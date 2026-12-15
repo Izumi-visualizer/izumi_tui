@@ -15,6 +15,10 @@
  * Izumi. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
+
 #include <complex.h>
 #include "system_curses.h"
 #include <stdint.h>
@@ -484,7 +488,10 @@ static void print_instruction_rows(ApplicationData *app_data, WindowData *win_da
             snprintf(label, strlen(inst->instruction) + 3, "  %s", inst->instruction);
         }
         if (label != NULL) {
+            bool selected = y == 1 && r == 0 && win_data->index == app_data->window_focused;
+            if (selected) wattron(win_data->win, A_REVERSE);
             mvwaddnstr(win_data->win, y+r, 1, label, sidebar-1);
+            if (selected) wattroff(win_data->win, A_REVERSE);
             free(label);
         }
         if (highlight) wattroff(win_data->win, highlight);
@@ -607,6 +614,107 @@ void align_windows(WindowData *first, uint64_t first_cycle,
     second->alignment_cycle = second->first_cycle = second_cycle;
     position_at_cycle(first, first_cycle);
     position_at_cycle(second, second_cycle);
+}
+
+ErrorKind open_instruction_details(ApplicationData *app_data) {
+    if (app_data->windows_qtty == 0) return ERROR_NO_WINDOW;
+    WindowData *win = app_data->windows[app_data->window_focused];
+    Instruction *inst = instruction_at(win, win->first_instruction);
+    if (inst == NULL || !inst->valid) return ERROR_NO_INSTRUCTION;
+    app_data->details_offset = 0;
+    app_data->details_max_offset = 0;
+    app_data->mode = DETAILS;
+    return NO_ERROR;
+}
+
+typedef struct {
+    size_t row;
+    size_t offset;
+    size_t height;
+    int width;
+} DetailsPage;
+
+/* Wrap by terminal cells, keeping multibyte characters intact. Replace
+ * nonprinting bytes so a trace label cannot move the curses cursor. */
+static void detail_text(DetailsPage *page, const char *text) {
+    int col = 0;
+    mbstate_t state = {0};
+    for (size_t offset = 0; text[offset] != '\0';) {
+        wchar_t ch;
+        size_t bytes = mbrtowc(&ch, text + offset, MB_CUR_MAX, &state);
+        bool invalid = bytes > MB_CUR_MAX;
+        if (invalid) {
+            memset(&state, 0, sizeof(state));
+            bytes = 1;
+        }
+        int width = invalid ? -1 : wcwidth(ch);
+        bool replace = width < 0 || width > page->width;
+        if (replace) width = 1;
+        if (col + width > page->width) {
+            ++page->row;
+            col = 0;
+        }
+        if (page->row >= page->offset && page->row - page->offset < page->height) {
+            int y = 1 + (int)(page->row - page->offset);
+            mvaddnstr(y, col, replace ? "?" : text + offset, bytes);
+        }
+        col += width;
+        offset += bytes;
+    }
+    ++page->row;
+}
+
+static void detail_body(WindowData *win, Instruction *inst, DetailsPage *page) {
+    char field[256];
+    snprintf(field, sizeof(field), _("Instruction ID: %lu"), win->first_instruction);
+    detail_text(page, field);
+    detail_text(page, _("PC:"));
+    detail_text(page, inst->mem_addr ? inst->mem_addr : _("Unavailable"));
+    detail_text(page, _("Disassembly:"));
+    detail_text(page, inst->instruction ? inst->instruction : _("Unavailable"));
+    detail_text(page, inst->qtty_stages ? _("Stages:") : _("No stages recorded"));
+
+    for (uint64_t i = 0; i < inst->qtty_stages; ++i) {
+        const Stage *stage = &inst->stages[i];
+        detail_text(page, stage->name);
+        lane_label(win, (LaneId){stage->source, stage->lane}, field, sizeof(field));
+        detail_text(page, field + 2); // omit the lane label's sidebar indentation
+        if (stage->open)
+            snprintf(field, sizeof(field), _("Start: %lu  Duration: open"), stage->cycle);
+        else
+            snprintf(field, sizeof(field), _("Start: %lu  Duration: %lu cycles"),
+                     stage->cycle, stage->duration);
+        detail_text(page, field);
+    }
+}
+
+static void render_details(ApplicationData *app_data) {
+    int height = getmaxy(stdscr);
+    int width = getmaxx(stdscr);
+    erase();
+    enable_colors_app(app_data, COLOR_STATUS);
+    print_truncated(stdscr, 0, 0, _("Instruction details"), width);
+    if (height > 1)
+        print_truncated(stdscr, height-1, 0, _("Esc: close   Up/Down, PgUp/PgDn: scroll"), width);
+    disable_colors_app(app_data, COLOR_STATUS);
+
+    if (height > 2) {
+        WindowData *win = app_data->windows[app_data->window_focused];
+        Instruction *inst = instruction_at(win, win->first_instruction);
+        DetailsPage page = { .offset = app_data->details_offset,
+                             .height = height-2, .width = width > 1 ? width-1 : 1 };
+        enable_colors_app(app_data, COLOR_TEXT);
+        detail_body(win, inst, &page);
+        app_data->details_max_offset = page.row > page.height ? page.row - page.height : 0;
+        if (page.offset > app_data->details_max_offset) {
+            app_data->details_offset = page.offset = app_data->details_max_offset;
+            page.row = 0;
+            detail_body(win, inst, &page);
+        }
+        disable_colors_app(app_data, COLOR_TEXT);
+    }
+    wnoutrefresh(stdscr);
+    doupdate();
 }
 
 static bool row_has_stages(WindowData *win_data, uint64_t index) {
@@ -1031,6 +1139,10 @@ static void render_sources(ApplicationData *app_data) {
 }
 
 void render(ApplicationData *app_data) {
+    if (app_data->mode == DETAILS) {
+        render_details(app_data);
+        return;
+    }
     if (app_data->mode == SOURCES) {
         render_sources(app_data);
         return;

@@ -87,7 +87,8 @@ typedef struct Configuration_s Configuration;
 enum Mode_e {
     NORMAL,
     COMMAND,
-    SOURCES
+    SOURCES,
+    DETAILS
 };
 
 typedef enum Mode_e Mode;
@@ -181,6 +182,8 @@ struct ApplicationData_s {
 
     Mode mode;
     uint64_t source_selected;
+    size_t details_offset;
+    size_t details_max_offset;
 
     char *command;
     CommandHistory history;
@@ -210,6 +213,8 @@ void render_status_bar(ApplicationData *app_data);
 void render(ApplicationData *app_data);
 
 void render_window(ApplicationData *app_data, WindowData *win_data);
+
+ErrorKind open_instruction_details(ApplicationData *app_data);
 
 void move_visible_instruction(WindowData *win_data, bool forward, uint64_t count);
 

@@ -100,6 +100,36 @@ bool parse_input(ApplicationData *app_data, int ch) {
         return true;
     }
 
+    if (app_data->mode == DETAILS) {
+        size_t page = getmaxy(stdscr) > 2 ? getmaxy(stdscr) - 2 : 1;
+        size_t offset = app_data->details_offset;
+        switch (ch) {
+            case 27: // Escape
+                app_data->mode = NORMAL;
+                erase();
+                break;
+            case KEY_DOWN:
+            case 'j':
+                if (offset < app_data->details_max_offset) ++offset;
+                break;
+            case KEY_UP:
+            case 'k':
+                if (offset != 0) --offset;
+                break;
+            case KEY_NPAGE:
+                if (page > app_data->details_max_offset - offset)
+                    offset = app_data->details_max_offset;
+                else
+                    offset += page;
+                break;
+            case KEY_PPAGE:
+                offset = page > offset ? 0 : offset - page;
+                break;
+        }
+        app_data->details_offset = offset;
+        return true;
+    }
+
     if (app_data->mode == NORMAL) {
         switch (ch) {
             case 'h':
@@ -123,6 +153,10 @@ bool parse_input(ApplicationData *app_data, int ch) {
                 }
                 break;
             }
+            case '\n':
+            case KEY_ENTER:
+                app_data->error = open_instruction_details(app_data);
+                break;
             case 'j':
             case KEY_DOWN:
             case 'k':
