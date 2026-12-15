@@ -25,7 +25,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 #include <wchar.h>
 #include <unistd.h>
 #include <stdint.h>
@@ -554,10 +553,7 @@ static void print_instruction_rows(ApplicationData *app_data, WindowData *win_da
             bool stage_end_visible = duration <= (space+1)/stride;
             uint64_t span = stage_end_visible ? duration*stride-1 : space;
             uint64_t screen_y = y + logical-skip;
-            size_t label_word = strcspn(stage->name, " \t_:-");
-            bool stall = (label_word == 5 && strncasecmp(stage->name, "stall", 5) == 0) ||
-                         (label_word == 3 && strncasecmp(stage->name, "stl", 3) == 0);
-            uint64_t color = stall ? COLOR_STALL : COLOR_STAGES + i%6;
+            uint64_t color = stage->lane % 2 == 1 ? COLOR_STALL : COLOR_STAGES + i%6;
             enable_colors_win(app_data, win_data, color);
             mvwhline(win_data->win, screen_y, left+offset, ' ', span);
             uint64_t name_width = config->stage_width < span ? config->stage_width : span;

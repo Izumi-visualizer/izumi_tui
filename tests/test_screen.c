@@ -138,7 +138,7 @@ static void stall_stage_colors(void) {
     CHECK(command(&app, "set color stall black white") == NO_ERROR);
     CHECK(command(&app, "set color stage_1 black blue") == NO_ERROR);
     new_stage(win->tables_array, 10, "S\t0\t0\tF");
-    new_stage(win->tables_array, 10, "S\t0\t7\tstall");
+    new_stage(win->tables_array, 10, "S\t0\t7\tWait");
     new_stage(win->tables_array, 15, "S\t0\t0\tStL: memory");
     retire_instruction(win->tables_array, 18, "R\t0\t0\t0");
     uint64_t cycle = 10;
@@ -146,7 +146,7 @@ static void stall_stage_colors(void) {
     CHECK(PAIR_NUMBER(mvwinch(win->win, 2, 33)) == COLOR_STAGES + 1);
     CHECK(PAIR_NUMBER(mvwinch(win->win, 3, 33)) == COLOR_STALL + 1);
     CHECK(PAIR_NUMBER(mvwinch(win->win, 3, 35)) == COLOR_STALL + 1);
-    CHECK(PAIR_NUMBER(mvwinch(win->win, 2, 53)) == COLOR_STALL + 1);
+    CHECK(PAIR_NUMBER(mvwinch(win->win, 2, 53)) == COLOR_STAGES + 3);
     cleanup_app(&app);
 }
 
