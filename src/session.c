@@ -131,7 +131,7 @@ static bool write_session(FILE *file, const ApplicationData *app,
             !write_source(file, directory, target, &win->trace_watch, win->filename))
             return false;
         for (size_t j = 0; j < win->lane_sources_amount; ++j)
-            if (!write_source(file, directory, target, &win->attached_watches[j], win->lane_sources[j]))
+            if (!write_source(file, directory, target, &win->attached_watches[j], win->lane_sources[j].name))
                 return false;
         for (size_t j = 0; j < win->marker_count; ++j)
             if (fprintf(file, "%" PRIu64 "\n", win->markers[j].cycle) < 0 ||
@@ -206,7 +206,7 @@ static bool read_panel(FILE *file, WindowData *win, const char *directory) {
         win->attached_watches = calloc(fields[3], sizeof(*win->attached_watches));
         if (win->lane_sources == NULL || win->attached_watches == NULL) return false;
         for (size_t i = 0; i < fields[3]; ++i) {
-            if (!read_source(file, directory, false, &win->attached_watches[i], &win->lane_sources[i]))
+            if (!read_source(file, directory, false, &win->attached_watches[i], &win->lane_sources[i].name))
                 return false;
             ++win->lane_sources_amount;
         }

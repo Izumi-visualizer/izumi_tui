@@ -149,3 +149,23 @@ msgstr "sí"
 #: src/window.c:647
 msgid "off"
 msgstr "no"
+
+#: src/window.c:752
+msgid "Trace sources"
+msgstr "Fonts de traça"
+
+#: src/window.c:759
+msgid "primary"
+msgstr "principal"
+
+#: src/window.c:760
+msgid "hidden"
+msgstr "oculta"
+
+#: src/window.c:760
+msgid "shown"
+msgstr "visible"
+
+#: src/window.c:771
+msgid "Up/Down: select   Space: toggle   Esc: close"
+msgstr "Amunt/avall: selecciona   Espai: mostra o oculta   Esc: tanca"

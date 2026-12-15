@@ -165,6 +165,7 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:at (path)` | Merge another trace's lanes into the focused open panel |
 | `:savesession <path>` | Save the current debug session |
 | `:opensession <path>` | Restore a saved debug session |
+| `:sources` | List sources and toggle attachments in the focused panel |
 | `:findpc 0x(address)` | Search and go to the first appearance of the address |
 | `:findinst (instruction)` | Search and go to the first appearance of the instruction |
 | `:next` | Next appearance of the last search |
@@ -390,6 +391,13 @@ additional files. Instructions that exist only in an attached trace are added
 with that trace's labels; the primary trace's PC, disassembly and labels are
 never overwritten. Opening a new primary trace with `:open` clears all attached
 sources. There is no detach command yet.
+
+Use `:sources` to declutter a panel. Select an attachment with ↑/↓, press
+Space to hide or show its lanes, and press Esc to return to the same instruction.
+The primary trace stays visible. Hiding an attachment keeps its instructions
+and data available to searches; it collapses its lane rows and lets the cycle
+axis follow the visible stages. Each panel keeps its own visibility settings
+until you open a different primary trace or close the panel.
 
 ## Screenshot
 

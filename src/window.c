@@ -157,6 +157,7 @@ void close_application(ApplicationData *app_data) {
 void close_all_panels(ApplicationData *app_data) {
     // Closed panels may still occupy lines the background has not modified.
     if (app_data->windows_qtty != 0 && stdscr != NULL) touchwin(stdscr);
+    if (app_data->mode == SOURCES) app_data->mode = NORMAL;
     for (uint64_t i = 0; i < app_data->windows_qtty; i++) {
         if (app_data->windows[i] != NULL) {
             close_window(app_data->windows[i]);
@@ -178,6 +179,7 @@ void close_panel(ApplicationData *app_data, uint64_t panel_id) {
 
         if (app_data->sized_panel == app_data->windows[panel_id])
             app_data->sized_panel = NULL;
+        if (app_data->mode == SOURCES) app_data->mode = NORMAL;
         close_window(app_data->windows[panel_id]);
 
         app_data->windows_qtty--;
@@ -315,7 +317,7 @@ void main_loop(ApplicationData *app_data) {
 
 void clear_lane_sources(WindowData *win_data) {
     for (uint64_t i = 0; i < win_data->lane_sources_amount; ++i) {
-        free(win_data->lane_sources[i]);
+        free(win_data->lane_sources[i].name);
         if (win_data->attached_watches != NULL) free(win_data->attached_watches[i].path);
     }
     free(win_data->attached_watches);
@@ -338,14 +340,20 @@ static int compare_lane(const void *a, const void *b) {
 
 // Only lane/source pairs which have stage records occupy space. Values need
 // not be consecutive or start at zero; sort them, never allocate by max ID.
-static uint64_t instruction_lanes(Instruction *inst, LaneId **lanes) {
+static bool source_visible(const WindowData *window, uint32_t source) {
+    return source == 0 || source > window->lane_sources_amount ||
+           !window->lane_sources[source-1].hidden;
+}
+
+static uint64_t instruction_lanes(const WindowData *window, Instruction *inst, LaneId **lanes) {
     *lanes = NULL;
     if (inst == NULL || !inst->valid || inst->stages == NULL || inst->qtty_stages == 0)
         return 0;
     *lanes = malloc(inst->qtty_stages * sizeof(LaneId));
     uint64_t stages = 0;
     for (uint64_t i = 0; i < inst->qtty_stages; ++i)
-        if (inst->stages[i].open || inst->stages[i].duration > 0) {
+        if (source_visible(window, inst->stages[i].source) &&
+            (inst->stages[i].open || inst->stages[i].duration > 0)) {
             (*lanes)[stages].source = inst->stages[i].source;
             (*lanes)[stages].lane = inst->stages[i].lane;
             ++stages;
@@ -360,9 +368,9 @@ static uint64_t instruction_lanes(Instruction *inst, LaneId **lanes) {
     return count;
 }
 
-static uint64_t instruction_height(Instruction *inst) {
+static uint64_t instruction_height(const WindowData *window, Instruction *inst) {
     LaneId *lanes;
-    uint64_t count = instruction_lanes(inst, &lanes);
+    uint64_t count = instruction_lanes(window, inst, &lanes);
     free(lanes);
     return count > 1 ? count + 1 : 2;
 }
@@ -422,9 +430,9 @@ static void lane_label(WindowData *win_data, LaneId lane, char *buffer, size_t s
         int n = snprintf(buffer, size, "  ");
         snprintf(buffer + n, size - n, _("Lane %lu"), lane.lane);
     } else if (lane.source <= win_data->lane_sources_amount &&
-             win_data->lane_sources[lane.source-1] != NULL)
+             win_data->lane_sources[lane.source-1].name != NULL)
         snprintf(buffer, size, "  %s:%lu",
-                 win_data->lane_sources[lane.source-1], lane.lane);
+                 win_data->lane_sources[lane.source-1].name, lane.lane);
     else
         snprintf(buffer, size, "  src%u:%lu", lane.source, lane.lane);
 }
@@ -433,7 +441,7 @@ static void print_instruction_rows(ApplicationData *app_data, WindowData *win_da
         Configuration *config, Instruction *inst, uint64_t y, uint64_t first_cycle,
         uint64_t index, uint64_t skip, uint64_t rows) {
     LaneId *lanes;
-    uint64_t lane_count = instruction_lanes(inst, &lanes);
+    uint64_t lane_count = instruction_lanes(win_data, inst, &lanes);
     bool multiple = lane_count > 1;
     uint64_t width = win_data->width;
     uint64_t sidebar = config->bar_offset < width ? config->bar_offset : width;
@@ -482,7 +490,8 @@ static void print_instruction_rows(ApplicationData *app_data, WindowData *win_da
         uint64_t left = sidebar + 1, available = width-1-left;
         for (uint64_t i = 0; i < inst->qtty_stages; ++i) {
             Stage *stage = &inst->stages[i];
-            if (stage->duration == 0 && !stage->open) continue;
+            if (!source_visible(win_data, stage->source) ||
+                (stage->duration == 0 && !stage->open)) continue;
             uint64_t lane = 0;
             while (lanes[lane].source != stage->source ||
                    lanes[lane].lane != stage->lane) ++lane;
@@ -528,9 +537,10 @@ void print_instruction(ApplicationData *app_data, WindowData *win_data, Configur
         Instruction *inst, uint64_t y, uint64_t *first_cycle, uint64_t index) {
     if (inst != NULL && inst->valid)
         for (uint64_t i = 0; i < inst->qtty_stages; ++i)
-            if (inst->stages[i].cycle < *first_cycle) *first_cycle = inst->stages[i].cycle;
+            if (source_visible(win_data, inst->stages[i].source) &&
+                inst->stages[i].cycle < *first_cycle) *first_cycle = inst->stages[i].cycle;
     if (win_data->height < 2 || y >= win_data->height-1) return;
-    uint64_t rows = instruction_height(inst);
+    uint64_t rows = instruction_height(win_data, inst);
     if (rows > win_data->height-1-y) rows = win_data->height-1-y;
     print_instruction_rows(app_data, win_data, config, inst, y, *first_cycle, index, 0, rows);
 }
@@ -652,7 +662,7 @@ void move_visible_instruction(WindowData *win_data, bool forward, uint64_t count
 void scroll_instruction_rows(WindowData *win_data, bool forward, uint64_t count,
                              bool show_empty_rows) {
     while (count-- > 0) {
-        uint64_t height = instruction_height(instruction_at(win_data, win_data->first_instruction));
+        uint64_t height = instruction_height(win_data, instruction_at(win_data, win_data->first_instruction));
         if (forward && win_data->first_subrow + 1 < height) {
             ++win_data->first_subrow;
         } else if (!forward && win_data->first_subrow > 0) {
@@ -664,7 +674,7 @@ void scroll_instruction_rows(WindowData *win_data, bool forward, uint64_t count,
             if (!show_empty_rows && !visible_instruction(win_data, &next, forward)) break;
             win_data->first_instruction = next;
             win_data->first_subrow = forward ? 0 :
-                instruction_height(instruction_at(win_data, next))-1;
+                instruction_height(win_data, instruction_at(win_data, next))-1;
         }
     }
 }
@@ -703,7 +713,7 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
                 win_data->first_subrow = 0;
             }
             Instruction *inst = instruction_at(win_data, index);
-            uint64_t height = instruction_height(inst);
+            uint64_t height = instruction_height(win_data, inst);
             uint64_t skip = count == 0 ? win_data->first_subrow : 0;
             if (skip >= height) skip = win_data->first_subrow = 0;
             uint64_t rows = height-skip;
@@ -712,6 +722,7 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
             used += rows;
             if (!aligned && !win_data->cycle_pinned && inst != NULL && inst->valid) {
                 for (uint64_t i = 0; i < inst->qtty_stages; ++i) {
+                    if (!source_visible(win_data, inst->stages[i].source)) continue;
                     if (inst->stages[i].cycle < earliest) earliest = inst->stages[i].cycle;
                     have_stage = true;
                 }
@@ -844,6 +855,20 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
 }
 
 void render_status_bar(ApplicationData *app_data) {
+    const char *mode;
+    switch (app_data->mode) {
+        case NORMAL:
+            /* TRANSLATORS: name of the mode shown in the status bar. */
+            mode = _("NORMAL");
+            break;
+        case COMMAND:
+            /* TRANSLATORS: name of the mode shown in the status bar. */
+            mode = _("COMMAND");
+            break;
+        case SOURCES:
+            return; // The source view draws its own footer.
+    }
+
     // TODO: find a better way
     char clear_status_bar[getmaxx(stdscr) + 1];
 
@@ -864,19 +889,6 @@ void render_status_bar(ApplicationData *app_data) {
     enable_colors_app(app_data, COLOR_BOX);
     mvprintw(getmaxy(stdscr)-1, getmaxx(stdscr) - 7 - length, "Izumi v%s", version);
     disable_colors_app(app_data, COLOR_BOX);
-
-    const char *mode = "NORMAL";
-
-    switch (app_data->mode) {
-        case NORMAL:
-            /* TRANSLATORS: name of the mode shown in the status bar. */
-            mode = _("NORMAL");
-            break;
-        case COMMAND:
-            /* TRANSLATORS: name of the mode shown in the status bar. */
-            mode = _("COMMAND");
-            break;
-    }
 
     /* The command line and errors start after " <mode> " plus two spaces;
      * measure in characters so translated mode names may be non-ASCII. */
@@ -960,7 +972,44 @@ static void render_reload_dialog(WindowData *pending) {
     delwin(dialog);
 }
 
+static void render_sources(ApplicationData *app_data) {
+    WindowData *window = app_data->windows[app_data->window_focused];
+    int height = getmaxy(stdscr);
+    int width = getmaxx(stdscr);
+    int row = 0;
+    werase(stdscr);
+
+    if (height >= 2) {
+        print_truncated(stdscr, row++, 0, _("Trace sources"), width);
+    }
+    int rows = height - row - (height >= 3);
+    uint64_t first = app_data->source_selected / rows * rows;
+    for (int i = 0; i < rows && first+i <= window->lane_sources_amount; ++i) {
+        uint64_t id = first+i;
+        const char *name = id == 0 ? window->filename : window->lane_sources[id-1].name;
+        const char *status = _("primary");
+        if (id > 0) status = window->lane_sources[id-1].hidden ? _("hidden") : _("shown");
+        bool selected = id == app_data->source_selected;
+        char prefix[strlen(status) + 32];
+        snprintf(prefix, sizeof(prefix), "%c %lu [%s] ", selected ? '>' : ' ', id, status);
+        int col = text_chars(prefix);
+        if (selected) attron(A_REVERSE);
+        print_truncated(stdscr, row+i, 0, prefix, width);
+        if (col < width) print_truncated(stdscr, row+i, col, name, width-col);
+        if (selected) attroff(A_REVERSE);
+    }
+    if (height >= 3)
+        print_truncated(stdscr, height-1, 0, _("Up/Down: select   Space: toggle   Esc: close"), width);
+
+    wnoutrefresh(stdscr);
+    doupdate();
+}
+
 void render(ApplicationData *app_data) {
+    if (app_data->mode == SOURCES) {
+        render_sources(app_data);
+        return;
+    }
     // Clear areas vacated by panels before staging the new layout.
     werase(stdscr);
     render_status_bar(app_data);

@@ -86,7 +86,8 @@ typedef struct Configuration_s Configuration;
 
 enum Mode_e {
     NORMAL,
-    COMMAND
+    COMMAND,
+    SOURCES
 };
 
 typedef enum Mode_e Mode;
@@ -114,6 +115,11 @@ typedef struct {
     TracePosition positions[JUMP_HISTORY_LIMIT];
     size_t count;
 } JumpHistory;
+
+typedef struct {
+    char *name;
+    bool hidden;
+} TraceSource;
 
 struct WindowData_s {
     uint64_t x;
@@ -145,9 +151,9 @@ struct WindowData_s {
     size_t marker_count;
     Marker *markers;
 
-    // Names for traces attached with :attach. Source 0 is the primary file.
+    // Source 0 is the primary file. Attachments start at source 1.
     uint64_t lane_sources_amount;
-    char **lane_sources;
+    TraceSource *lane_sources;
 };
 
 typedef struct WindowData_s WindowData;
@@ -172,6 +178,7 @@ struct ApplicationData_s {
     Configuration config;
 
     Mode mode;
+    uint64_t source_selected;
 
     char *command;
     CommandHistory history;

@@ -145,23 +145,42 @@ ErrorKind attach_cb(ApplicationData *app_data, const char * argv[]) {
     if (!file_data.exists) { free(expanded); free(path); return ERROR_FILE_NOT_EXISTS; }
     if (!file_data.is_file) { free(expanded); free(path); return ERROR_NOT_A_FILE; }
 
-    // Source 0 is the primary trace; each attached file receives the next ID.
-    uint32_t source = win_data->lane_sources_amount + 1;
-    TraceWatch *watches = realloc(win_data->attached_watches, source * sizeof(*watches));
-    if (watches == NULL) { free(expanded); free(path); return ERROR_ON_EXE; }
-    win_data->attached_watches = watches;
-    bool attached = attach_trace(path, win_data->tables_array, source);
+    uint64_t count = win_data->lane_sources_amount + 1;
+    char *name = file_basename(argv[0]);
+    if (name == NULL || count > UINT32_MAX || count > SIZE_MAX / sizeof(TraceSource) ||
+        count > SIZE_MAX / sizeof(TraceWatch)) {
+        free(name);
+        free(path);
+        free(expanded);
+        return ERROR_ON_EXE;
+    }
+    TraceSource *sources = realloc(win_data->lane_sources, count * sizeof(*sources));
+    if (sources != NULL) win_data->lane_sources = sources;
+    TraceWatch *watches = sources == NULL ? NULL :
+        realloc(win_data->attached_watches, count * sizeof(*watches));
+    if (watches != NULL) win_data->attached_watches = watches;
+    bool attached = watches != NULL && attach_trace(path, win_data->tables_array, count);
     free(path);
-    if (!attached) { free(expanded); return ERROR_TRACE_READ; }
-    watches[source-1] = (TraceWatch){0};
-    watch_trace(&watches[source-1], expanded);
+    if (!attached) {
+        free(name);
+        free(expanded);
+        return watches == NULL ? ERROR_ON_EXE : ERROR_TRACE_READ;
+    }
+    watches[count-1] = (TraceWatch){0};
+    watch_trace(&watches[count-1], expanded);
+    sources[count-1] = (TraceSource){.name = name};
+    win_data->lane_sources_amount = count;
 
-    win_data->lane_sources = realloc(win_data->lane_sources,
-                                     source * sizeof(char *));
-    // Name the source after the path the user typed, not a symlink target.
-    win_data->lane_sources[source-1] = file_basename(argv[0]);
-    win_data->lane_sources_amount = source;
+    return NO_ERROR;
+}
 
+ErrorKind sources_cb(ApplicationData *app_data) {
+    if (app_data->windows_qtty == 0) return ERROR_NO_WINDOW;
+    WindowData *window = app_data->windows[app_data->window_focused];
+    if (window->filename == NULL) return ERROR_NO_TRACE_OPEN;
+
+    app_data->source_selected = 0;
+    app_data->mode = SOURCES;
     return NO_ERROR;
 }
 

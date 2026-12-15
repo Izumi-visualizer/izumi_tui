@@ -352,6 +352,105 @@ static void horizontal_navigation(void) {
     cleanup_app(&app);
 }
 
+static void check_source_line(int row, const char *expected) {
+    char text[100];
+    CHECK(mvinnstr(row, 0, text, (int)strlen(expected)) != ERR);
+    CHECK(strcmp(text, expected) == 0);
+}
+
+static void trace_sources(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3,
+                                      .show_empty_rows = true}, .error = NO_ERROR};
+    CHECK(command(&app, "sources") == ERROR_NO_WINDOW);
+    new_window(&app);
+    CHECK(command(&app, "sources") == ERROR_NO_TRACE_OPEN);
+    WindowData *win = app.windows[0];
+    char *primary = trace_file("Kanata\t0004\nC\t10\nI\t0\t0\t0\nL\t0\t0\t0x10: nop\n"
+                               "S\t0\t0\tF\nC\t2\nR\t0\t0\t0\n");
+    char *attachment = trace_file("Kanata\t0004\nI\t0\t0\t0\nS\t0\t0\tM\nS\t0\t2\tB\n"
+                                  "C\t2\nR\t0\t0\t0\nI\t256\t256\t0\nL\t256\t0\t0x20: other\n"
+                                  "S\t256\t0\tM\nC\t2\nR\t256\t256\t0\n");
+    char text[256];
+    snprintf(text, sizeof(text), "open %s", primary);
+    CHECK(command(&app, text) == NO_ERROR);
+    snprintf(text, sizeof(text), "attach %s", attachment);
+    CHECK(command(&app, text) == NO_ERROR);
+    CHECK(command(&app, text) == NO_ERROR);
+    render(&app);
+    CHECK(win->first_cycle == 0 && cell(win, 3, 33) == 'M');
+    CHECK(cell(win, 5, 33) == 'M');
+    CHECK(parse_input(&app, ':'));
+    for (const char *key = "sources"; *key; ++key) CHECK(parse_input(&app, *key));
+    CHECK(parse_input(&app, '\n') && app.mode == SOURCES);
+    render(&app);
+    check_source_line(0, "Trace sources");
+    check_source_line(1, "> 0 [primary]");
+    check_source_line(2, "  1 [shown]");
+    render_status_bar(&app);
+    check_source_line(29, "Up/Down: select");
+    CHECK(parse_input(&app, KEY_UP) && app.source_selected == 0);
+    CHECK(parse_input(&app, ' ') && !win->lane_sources[0].hidden);
+    CHECK(parse_input(&app, KEY_DOWN) && app.source_selected == 1);
+    CHECK(parse_input(&app, ' ') && win->lane_sources[0].hidden);
+    render(&app);
+    check_source_line(2, "> 1 [hidden]");
+    CHECK(parse_input(&app, KEY_DOWN) && app.source_selected == 2);
+    CHECK(parse_input(&app, KEY_DOWN) && app.source_selected == 2);
+    CHECK(resizeterm(2, 45) == OK);
+    render(&app);
+    check_source_line(1, "> 2 [shown]");
+    CHECK(resizeterm(1, 45) == OK);
+    render(&app);
+    check_source_line(0, "> 2 [shown]");
+    CHECK(resizeterm(30, 100) == OK);
+    CHECK(parse_input(&app, 27) && app.mode == NORMAL);
+    render(&app);
+    CHECK(win->first_instruction == 0 && win->first_cycle == 0);
+    CHECK(cell(win, 3, 33) == 'M' && cell(win, 5, 33) != 'M');
+
+    CHECK(command(&app, "sources") == NO_ERROR);
+    CHECK(parse_input(&app, KEY_DOWN) && parse_input(&app, KEY_DOWN));
+    CHECK(parse_input(&app, ' ') && parse_input(&app, 27));
+    win->first_subrow = 3; // This offset was valid before the lane rows collapsed.
+    render(&app);
+    CHECK(win->first_instruction == 0 && win->first_subrow == 0 && win->first_cycle == 10);
+    CHECK(cell(win, 2, 33) == 'F');
+    uint64_t cycle = UINT64_MAX;
+    print_instruction(&app, win, &app.config, get_instruction(win->tables_array, 0), 1, &cycle, 0);
+    CHECK(cycle == 10);
+    CHECK(parse_input(&app, 'J') && win->first_subrow == 1);
+    CHECK(parse_input(&app, 'J') && win->first_instruction == 1);
+    CHECK(command(&app, "set show_empty_rows off") == NO_ERROR);
+    CHECK(command(&app, "findinst other") == NO_ERROR && win->first_instruction == 256);
+    render(&app);
+    CHECK(win->first_instruction == 256 && cell(win, 2, 33) == ' ');
+    CHECK(parse_input(&app, 'k') && win->first_instruction == 0);
+    CHECK(command(&app, "findinst nop") == NO_ERROR);
+
+    new_window(&app);
+    snprintf(text, sizeof(text), "open %s", primary);
+    CHECK(command(&app, text) == NO_ERROR);
+    snprintf(text, sizeof(text), "attach %s", attachment);
+    CHECK(command(&app, text) == NO_ERROR && !app.windows[1]->lane_sources[0].hidden);
+    CHECK(command(&app, "sources") == NO_ERROR);
+    CHECK(command(&app, "closepanel") == NO_ERROR && app.mode == NORMAL);
+    CHECK(win->lane_sources[0].hidden && win->lane_sources[1].hidden);
+    CHECK(command(&app, "sources") == NO_ERROR);
+    CHECK(parse_input(&app, KEY_DOWN) && parse_input(&app, ' ') && parse_input(&app, 27));
+    render(&app);
+    CHECK(cell(win, 3, 33) == 'M');
+    snprintf(text, sizeof(text), "open %s", primary);
+    CHECK(command(&app, text) == NO_ERROR && win->lane_sources_amount == 0);
+    CHECK(command(&app, "sources") == NO_ERROR);
+    render(&app);
+    check_source_line(1, "> 0 [primary]");
+    CHECK(parse_input(&app, KEY_DOWN) && app.source_selected == 0);
+    cleanup_app(&app);
+    CHECK(app.mode == NORMAL);
+    remove_trace(attachment);
+    remove_trace(primary);
+}
+
 static void rendering_and_resize(void) {
     ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3, .show_empty_rows = false},
                            .error = NO_ERROR};
@@ -367,8 +466,8 @@ static void rendering_and_resize(void) {
     /* Attached traces sharing a numeric lane retain their own labelled row. */
     Instruction *inst = get_instruction(win->tables_array, 0);
     inst->stages[1].source = 1;
-    win->lane_sources = malloc(sizeof(char *));
-    win->lane_sources[0] = strdup("fpu.log");
+    win->lane_sources = malloc(sizeof(*win->lane_sources));
+    win->lane_sources[0] = (TraceSource){.name = strdup("fpu.log")};
     win->lane_sources_amount = 1;
     render(&app);
     char label[32];
@@ -549,7 +648,7 @@ static void saved_sessions(void) {
     CHECK(win->first_subrow == 1 && app.windows[1]->first_instruction == 23);
     CHECK(app.windows[1]->first_cycle == UINT64_MAX && app.windows[1]->filename == NULL);
     CHECK(strcmp(win->filename, "core trace") == 0 && win->lane_sources_amount == 1);
-    CHECK(strcmp(win->lane_sources[0], "attached trace") == 0);
+    CHECK(strcmp(win->lane_sources[0].name, "attached trace") == 0);
     Instruction *inst = get_instruction(win->tables_array, 0);
     CHECK(inst->qtty_stages == 2 && inst->stages[1].source == 1);
     CHECK(win->marker_count == 2 && strcmp(win->markers[0].name, "stall start") == 0);
@@ -1075,6 +1174,7 @@ int main(void) {
     RUN(searches_and_trace_commands);
     RUN(horizontal_navigation);
     RUN(jump_history);
+    RUN(trace_sources);
     RUN(rendering_and_resize);
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);
