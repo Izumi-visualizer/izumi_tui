@@ -27,6 +27,7 @@
 #include <izumi/finder.h>
 
 #include "files.h"
+#include "clip.h"
 #include "window.h"
 #include "utils.h"
 #include "autocomplete.h"
@@ -510,6 +511,29 @@ ErrorKind unalignmarkers_cb(ApplicationData *app_data) {
     return NO_ERROR;
 }
 
+ErrorKind exportclip_cb(ApplicationData *app_data, const int argc, const char *argv[]) {
+    if (argc < 3 || argc > 5) return ERROR_WRONG_AMOUNT_ARGS;
+    if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    WindowData *win = app_data->windows[app_data->window_focused];
+    if (win->filename == NULL) return ERROR_NO_TRACE_OPEN;
+
+    uint64_t first, second, before = 0, after = 0;
+    if (!parse_u64(argv[0], &first) || !parse_u64(argv[1], &second) ||
+        (argc >= 4 && !parse_u64(argv[3], &before)) ||
+        (argc == 5 && !parse_u64(argv[4], &after))) return ERROR_WRONG_ARGS;
+    if (first >= win->marker_count || second >= win->marker_count) return ERROR_IDX_BIGGER;
+
+    char *path = expand_path(argv[2]);
+    if (path == NULL) return ERROR_CLIP_WRITE;
+    uint64_t a = win->markers[first].cycle, b = win->markers[second].cycle;
+    ErrorKind result = export_clip(win->tables_array, a < b ? a : b, a < b ? b : a,
+                                   before, after, win->lane_sources_amount != 0, path,
+                                   &app_data->clip_instructions);
+    free(path);
+    app_data->show_clip_exported = result == NO_ERROR;
+    return result;
+}
+
 // -------------------- Autocomplete implementation --------------------
 
 // Helper: check if 's' starts with prefix 'prefix'
@@ -715,10 +739,10 @@ char *compute_autocomplete_suggestion(ApplicationData *app_data) {
     }
 
     // Handle open (filesystem completion) when command is "open" (or alias "o") and idx==1
-    if ((strcmp(command_name, "open") == 0 || strcmp(command_name, "o") == 0 ||
+    if (((strcmp(command_name, "open") == 0 || strcmp(command_name, "o") == 0 ||
          strcmp(command_name, "attach") == 0 || strcmp(command_name, "at") == 0 ||
          strcmp(command_name, "opensession") == 0 || strcmp(command_name, "savesession") == 0) &&
-        idx == 1) {
+        idx == 1) || (strcmp(command_name, "exportclip") == 0 && idx == 3)) {
         // token may be empty
         result = complete_filesystem(partial);
         free_tokens(tokens, argc);

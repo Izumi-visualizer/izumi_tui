@@ -79,6 +79,14 @@ msgstr "¿Recargar? [y/N]"
 #: src/include/error.h:58
 msgid "No jump in that direction"
 msgstr "No hay ningún salto en esa dirección"
+msgid "No instructions overlap the marker range"
+msgstr "Ninguna instrucción se solapa con el intervalo de los marcadores"
+
+msgid "Could not write trace clip"
+msgstr "No se pudo escribir el fragmento de traza"
+
+msgid "Trace clip destination already exists"
+msgstr "El destino del fragmento de traza ya existe"
 
 #: src/main.c:32
 #, c-format
@@ -114,6 +122,10 @@ msgstr "%c%lu: Marcador %lu, ciclo %lu"
 #, c-format
 msgid "Delta: %lu cycles"
 msgstr "Diferencia: %lu ciclos"
+
+#, c-format
+msgid "Exported instructions: %lu"
+msgstr "Instrucciones exportadas: %lu"
 
 #. TRANSLATORS: name of the mode shown in the status bar.
 #: src/window.c:627

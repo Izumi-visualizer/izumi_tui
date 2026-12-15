@@ -79,6 +79,14 @@ msgstr "No s'ha pogut tornar a carregar la traça; es conserva la traça oberta"
 #: src/include/error.h:58
 msgid "No jump in that direction"
 msgstr "No hi ha cap salt en aquesta direcció"
+msgid "No instructions overlap the marker range"
+msgstr "Cap instrucció se solapa amb l'interval dels marcadors"
+
+msgid "Could not write trace clip"
+msgstr "No s'ha pogut escriure el fragment de traça"
+
+msgid "Trace clip destination already exists"
+msgstr "La destinació del fragment de traça ja existeix"
 
 #: src/main.c:32
 #, c-format
@@ -114,6 +122,10 @@ msgstr "%c%lu: Marcador %lu, cicle %lu"
 #, c-format
 msgid "Delta: %lu cycles"
 msgstr "Diferència: %lu cicles"
+
+#, c-format
+msgid "Exported instructions: %lu"
+msgstr "Instruccions exportades: %lu"
 
 #. TRANSLATORS: name of the mode shown in the status bar.
 #: src/window.c:627

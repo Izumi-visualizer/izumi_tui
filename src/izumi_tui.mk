@@ -1,4 +1,5 @@
 izumi_core_sources = \
+    clip.c \
     command_tree.c \
     commands.c \
     configure.c \
@@ -12,6 +13,7 @@ izumi_c_sources = main.c
 
 izumi_headers = \
     include/autocomplete.h \
+    include/clip.h \
     include/command_tree.h \
     include/commands.h \
     include/configure.h \

@@ -1,8 +1,11 @@
 #include <locale.h>
+#include <izumi/parser.h>
 
 #include "test.h"
 #include "window.h"
 #include "interact.h"
+#include "autocomplete.h"
+#include "clip.h"
 
 static FILE *input, *output;
 static SCREEN *screen;
@@ -868,6 +871,121 @@ static void marker_alignment(void) {
     cleanup_app(&app);
 }
 
+static void trace_clips(void) {
+    ApplicationData app = {.error = NO_ERROR};
+    CHECK(command(&app, "exportclip 0 1") == ERROR_WRONG_AMOUNT_ARGS);
+    CHECK(command(&app, "exportclip 0 1 out 1 1 1") == ERROR_WRONG_AMOUNT_ARGS);
+    CHECK(command(&app, "exportclip 0 1 out") == ERROR_NO_WINDOW);
+    new_window(&app);
+    CHECK(command(&app, "exportclip 0 1 out") == ERROR_NO_TRACE_OPEN);
+
+    char *primary = trace_file(
+        "Kanata\t0004\nC=\t90\nI\t0\t0\t0\nL\t0\t0\tearlier\nS\t0\t0\tF\n"
+        "C\t1\nR\t0\t0\t0\n"
+        "C\t9\nI\t768\t1\t0\nL\t768\t0\t0x20: target\nS\t768\t0\tX\n"
+        "C\t1\nS\t768\t0\tM\nC\t3\nR\t768\t1\t1\n"
+        "C\t1\nI\t257\t2\t0\nS\t257\t0\tF\nC\t1\nR\t257\t1\t0\n"
+        "C\t4\nI\t1024\t3\t0\nS\t1024\t0\tF\n");
+    char *attachment = trace_file(
+        "Kanata\t0004\nC=\t102\nI\t768\t0\t0\nS\t768\t0\tstall\n"
+        "C\t1\nR\t768\t0\t0\n");
+    char text[256];
+    snprintf(text, sizeof(text), "open %s", primary);
+    CHECK(command(&app, text) == NO_ERROR);
+    CHECK(command(&app, "exportclip 0 0 out") == ERROR_IDX_BIGGER);
+    CHECK(command(&app, "exportclip a 0 out") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "exportclip 0 0 out -1") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "exportclip 0 0 out 0 nope") == ERROR_WRONG_ARGS);
+    CHECK(command(&app, "cmark 0") == NO_ERROR);
+    CHECK(command(&app, "cmark 102") == NO_ERROR);
+    CHECK(command(&app, "cmark 103") == NO_ERROR);
+    CHECK(command(&app, "exportclip 0 0 out") == ERROR_CLIP_EMPTY);
+    CHECK(command(&app, "exportclip 1 1 /izumi-missing-test-dir/clip") == ERROR_CLIP_WRITE);
+    CHECK(command(&app, "exportclip 1 1 ~fffffffffffffffffffffffffffffff/clip") == ERROR_CLIP_WRITE);
+
+    char directory[] = "izumi-clip-test-XXXXXX";
+    CHECK(mkdtemp(directory) != NULL);
+    char clip[128];
+    snprintf(clip, sizeof(clip), "%s/basic.kanata", directory);
+    snprintf(text, sizeof(text), "exportclip 2 1 %s", clip);
+    CHECK(command(&app, text) == NO_ERROR && app.clip_instructions == 1);
+    render_status_bar(&app);
+    CHECK(mvinnstr(getmaxy(stdscr)-1, 10, text, 30) != ERR);
+    CHECK(strstr(text, "Exported instructions: 1") != NULL);
+    CHECK(!app.show_clip_exported);
+    InstructionTableArray reopened = parse_file(clip);
+    Instruction *inst = &reopened.tables[0]->content[0];
+    CHECK(inst->valid && inst->finished && inst->flushed && inst->qtty_stages == 2);
+    CHECK(strcmp(inst->mem_addr, "0x0000000000000020") == 0);
+    CHECK(strcmp(inst->instruction, "target") == 0);
+    CHECK(inst->stages[0].cycle == 100 && inst->stages[0].duration == 1);
+    CHECK(inst->stages[1].cycle == 101 && inst->stages[1].duration == 3);
+    CHECK(!reopened.tables[0]->content[1].valid);
+    free_InstructionTableArray(&reopened);
+    snprintf(text, sizeof(text), "exportclip 1 1 %s 1 1", clip);
+    CHECK(command(&app, text) == ERROR_CLIP_EXISTS);
+    reopened = parse_file(clip);
+    CHECK(!reopened.tables[0]->content[1].valid);
+    free_InstructionTableArray(&reopened);
+    snprintf(text, sizeof(text), "exportclip 1 1 %s/bas", directory);
+    // Filesystem completion uses the destination argument, before padding.
+    free(app.command);
+    app.command = strdup(text);
+    CHECK(app.command != NULL);
+    app.mode = COMMAND;
+    char *completion = compute_autocomplete_suggestion(&app);
+    CHECK(completion != NULL && strcmp(completion, "ic.kanata") == 0);
+    free(completion);
+    app.mode = NORMAL;
+    CHECK(unlink(clip) == 0);
+
+    snprintf(text, sizeof(text), "attach %s", attachment);
+    CHECK(command(&app, text) == NO_ERROR);
+    snprintf(clip, sizeof(clip), "%s/padded.kanata", directory);
+    snprintf(text, sizeof(text), "exportclip 1 2 %s 1 1", clip);
+    CHECK(command(&app, text) == NO_ERROR && app.clip_instructions == 3);
+    reopened = parse_file(clip);
+    CHECK(reopened.tables[0]->content[0].stages[0].cycle == 105);
+    inst = &reopened.tables[0]->content[1];
+    CHECK(inst->qtty_stages == 3 && inst->flushed);
+    CHECK(inst->stages[1].lane != inst->stages[2].lane);
+    CHECK(inst->stages[2].cycle == 102 && inst->stages[2].duration == 1);
+    CHECK(reopened.tables[0]->content[2].stages[0].cycle == 110);
+    CHECK(reopened.tables[0]->content[2].stages[0].open);
+    free_InstructionTableArray(&reopened);
+    CHECK(unlink(clip) == 0);
+    snprintf(text, sizeof(text), "exportclip 1 1 %s 18446744073709551615 0", clip);
+    CHECK(command(&app, text) == NO_ERROR && app.clip_instructions == 3);
+    CHECK(unlink(clip) == 0 && rmdir(directory) == 0);
+    remove_trace(primary);
+    remove_trace(attachment);
+    cleanup_app(&app);
+}
+
+static void trace_clip_many_events(void) {
+    InstructionTableArray tables;
+    init_InstructionTableArray(&tables);
+    for (uint64_t i = 0; i < 40; ++i) {
+        char line[64];
+        get_instruction(&tables, i);
+        snprintf(line, sizeof(line), "S\t%lu\t7\tF", i);
+        new_stage(&tables, UINT64_MAX - 100 + i, line);
+        snprintf(line, sizeof(line), "R\t%lu\t%lu\t0", i, i);
+        retire_instruction(&tables, UINT64_MAX, line);
+    }
+    char *path = trace_file("");
+    CHECK(unlink(path) == 0);
+    uint64_t count = 0;
+    CHECK(export_clip(&tables, UINT64_MAX, UINT64_MAX, 0, 0, false, path, &count) == NO_ERROR);
+    CHECK(count == 40);
+    InstructionTableArray reopened = parse_file(path);
+    const Stage *last = &reopened.tables[0]->content[39].stages[0];
+    CHECK(last->cycle == UINT64_MAX - 61 && last->duration == 61 && last->lane == 7);
+    free_InstructionTableArray(&reopened);
+    free_InstructionTableArray(&tables);
+    remove_trace(path);
+}
+
 int main(void) {
     begin_screen();
     RUN(panel_lifecycle);
@@ -884,6 +1002,8 @@ int main(void) {
     RUN(reload_dialog_on_small_terminals);
     RUN(marker_alignment);
     RUN(last_visible_cycle);
+    RUN(trace_clips);
+    RUN(trace_clip_many_events);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

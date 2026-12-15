@@ -56,6 +56,7 @@ CommandFixedArglistCallback movemarker_cb;
 CommandFixedArglistCallback markerdelta_cb;
 CommandFixedArglistCallback alignmarkers_cb;
 CommandNoArgsCallback unalignmarkers_cb;
+CommandArglistCallback exportclip_cb;
 
 const Command COMMANDS[] = {
     CMD_ALIAS("n", "newpanel"),
@@ -101,6 +102,7 @@ const Command COMMANDS[] = {
     CMD_FIXED_ARGLIST("markerdelta", 2, markerdelta_cb),
     CMD_FIXED_ARGLIST("alignmarkers", 3, alignmarkers_cb),
     CMD_NO_ARGS("unalignmarkers", unalignmarkers_cb),
+    CMD_ARGLIST("exportclip", exportclip_cb),
 };
 
 #endif

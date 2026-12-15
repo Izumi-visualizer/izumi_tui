@@ -197,6 +197,7 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:markerdelta (index) (index)` | Show the absolute cycle difference between two markers in the focused panel |
 | `:alignmarkers (marker) (panel) (marker)` | Align a marker in the focused panel with a marker in another panel |
 | `:unalignmarkers` | Restore absolute cycle labels for both panels in the focused pair |
+| `:exportclip (marker) (marker) (path) [before] [after]` | Export a reopenable Kanata excerpt from the focused panel |
 
 Use the zero-based indices displayed next to the markers. For example, after
 `:cmark 100` and `:cmark 145` in an empty panel, `:markerdelta 0 1` shows
@@ -210,6 +211,21 @@ instructions keeps the cycle origins fixed. Markers list their offsets and
 absolute cycle numbers. Alignment uses the selected cycles at the time of
 the command; run it again after editing a marker to use its new position.
 Opening another trace or closing either panel ends that pair's alignment.
+Run `:exportclip 0 1 bug.kanata 5 10` to export the interval between markers
+0 and 1, plus five staged instructions before and ten after in instruction
+order. Omit the counts to export only instructions whose recorded lifetimes
+overlap the inclusive range. Instructions already in flight are included, and
+their stages keep their full durations and original cycle numbers, even
+outside the range. An unfinished stage is treated as in flight from its start.
+The output can be opened with `:open bug.kanata`; existing files are protected.
+
+The clip reflects the **loaded panel**, including attached lanes. It uses
+compact instruction IDs and distinct lane numbers for each source/lane
+pair when attachments are present. It preserves PCs, disassembly, stage
+timings and the flush status of completed instructions. It does not carry
+dependency arrows, tooltips or original simulator IDs, which Izumi does not
+retain. Finished instructions use their last recorded stage boundary for
+retirement or flush; instructions with an unfinished lane remain open.
 
 The old `createtimeline`, `removetimeline`, and `movetimeline` names and
 their short aliases (`ctime`, `rmtime`, `mvtime`) still work.

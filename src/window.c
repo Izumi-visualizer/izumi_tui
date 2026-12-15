@@ -207,6 +207,7 @@ void init_application(ApplicationData *app_data) {
     app_data->quit_requested = false;
 
     app_data->show_marker_delta = false;
+    app_data->show_clip_exported = false;
     app_data->error = NO_ERROR;
 
     execute_config_commands(app_data, read_config_file(get_config_path()));
@@ -844,7 +845,7 @@ void render_status_bar(ApplicationData *app_data) {
     mvprintw(getmaxy(stdscr)-1, 0, " %s ", mode);
     /* The error message is printed over this, so skip it then. */
     if (app_data->mode == NORMAL && app_data->error == NO_ERROR &&
-        !app_data->show_marker_delta) {
+        !app_data->show_marker_delta && !app_data->show_clip_exported) {
         printw(" ");
         printw(_("Empty rows: %s"),
                app_data->config.show_empty_rows ? _("on") : _("off"));
@@ -872,6 +873,14 @@ void render_status_bar(ApplicationData *app_data) {
                  app_data->marker_delta);
         disable_colors_app(app_data, COLOR_STATUS);
         app_data->show_marker_delta = false;
+    }
+
+    if (app_data->show_clip_exported) {
+        enable_colors_app(app_data, COLOR_STATUS);
+        mvprintw(getmaxy(stdscr)-1, command_col, _("Exported instructions: %lu"),
+                 app_data->clip_instructions);
+        disable_colors_app(app_data, COLOR_STATUS);
+        app_data->show_clip_exported = false;
     }
 
     if (app_data->error != NO_ERROR) {

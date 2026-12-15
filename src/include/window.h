@@ -180,6 +180,8 @@ struct ApplicationData_s {
 
     bool show_marker_delta;
     uint64_t marker_delta;
+    bool show_clip_exported;
+    uint64_t clip_instructions;
     ErrorKind error;
 };
 
