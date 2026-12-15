@@ -418,3 +418,5 @@ msgstr "Comparació d’instruccions"
 
 msgid "Esc: close   Up/Down: scroll"
 msgstr "Esc: tanca   Amunt/Avall: desplaça"
+msgid "Filtered (Esc to clear)"
+msgstr "Filtrat (Esc per treure el filtre)"

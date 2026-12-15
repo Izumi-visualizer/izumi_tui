@@ -146,6 +146,11 @@ struct WindowData_s {
     uint64_t alignment_cycle;
     bool reveal_jump_row;
     uint64_t revealed_instruction;
+    uint64_t *filtered_ids;
+    size_t filtered_count;
+    uint64_t unfiltered_instruction;
+    uint64_t unfiltered_subrow;
+    uint64_t unfiltered_cycle;
 
     char *filename;
     TraceWatch trace_watch;
@@ -246,6 +251,8 @@ void free_recent_traces(ApplicationData *app_data);
 void render_recent_traces(ApplicationData *app_data);
 void recent_trace_input(ApplicationData *app_data, int ch);
 Instruction *instruction_at(WindowData *win_data, uint64_t index);
+bool filtered_instruction(WindowData *win_data, uint64_t *index, bool forward);
+void clear_instruction_filter(WindowData *win);
 void render_active_at(ApplicationData *app_data);
 void active_at_input(ApplicationData *app_data, int ch);
 

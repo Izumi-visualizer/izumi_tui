@@ -117,6 +117,7 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     // Keep the name the user typed even when a symlink or tilde was resolved.
     free(window->filename);
     window->filename = file_basename(file_name);
+    clear_instruction_filter(window);
     unalign_window(window);
     clear_lane_sources(window);
     watch_trace(&window->trace_watch, expanded);
@@ -168,6 +169,7 @@ ErrorKind attach_cb(ApplicationData *app_data, const char * argv[]) {
         free(expanded);
         return watches == NULL ? ERROR_ON_EXE : ERROR_TRACE_READ;
     }
+    clear_instruction_filter(win_data);
     watches[count-1] = (TraceWatch){0};
     watch_trace(&watches[count-1], expanded);
     sources[count-1] = (TraceSource){.name = name};
@@ -467,10 +469,27 @@ ErrorKind finddivergence_cb(ApplicationData *app, int argc, const char *argv[]) 
     return NO_ERROR;
 }
 
+/* Keep ordinary search navigation inside the filtered result, if present. */
+static FindResult find_visible(WindowData *win, const char *pattern,
+                               FindDataKind kind, SearchDirection direction, uint64_t start) {
+    if (win->filtered_ids == NULL)
+        return find(win->tables_array, pattern, kind, direction, start);
+    bool forward = direction == DOWN;
+    while (filtered_instruction(win, &start, forward)) {
+        FindResult result = find(win->tables_array, pattern, kind, direction, start);
+        if (!result.valid) break;
+        uint64_t candidate = result.position;
+        if (!filtered_instruction(win, &candidate, forward)) break;
+        if (candidate == result.position) return result;
+        start = candidate;
+    }
+    return (FindResult){0};
+}
+
 static ErrorKind find_and_select(ApplicationData *app_data, const char *pattern, FindDataKind kind) {
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
     WindowData *window = app_data->windows[app_data->window_focused];
-    FindResult result = find(window->tables_array, pattern, kind, DOWN, window->first_instruction);
+    FindResult result = find_visible(window, pattern, kind, DOWN, window->first_instruction);
     if (!result.valid) return ERROR_NO_RESULT;
 
     char *copy = strdup(pattern);
@@ -499,7 +518,7 @@ static ErrorKind repeat_search(ApplicationData *app_data, SearchDirection direct
     if (search->pattern == NULL ||
         (direction == UP ? start == 0 : start == UINT64_MAX)) return ERROR_NO_RESULT;
 
-    FindResult result = find(window->tables_array, search->pattern, search->data_kind,
+    FindResult result = find_visible(window, search->pattern, search->data_kind,
                              direction, direction == UP ? start - 1 : start + 1);
     if (!result.valid) return ERROR_NO_RESULT;
 

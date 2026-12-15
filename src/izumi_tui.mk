@@ -7,6 +7,7 @@ izumi_core_sources = \
     configure.c \
     files.c \
     help.c \
+    filter.c \
     interact.c \
     session.c \
     recent.c \

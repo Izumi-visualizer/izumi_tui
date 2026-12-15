@@ -418,3 +418,5 @@ msgstr "Comparación de instrucciones"
 
 msgid "Esc: close   Up/Down: scroll"
 msgstr "Esc: cerrar   Arriba/Abajo: desplazar"
+msgid "Filtered (Esc to clear)"
+msgstr "Filtrado (Esc para quitar el filtro)"

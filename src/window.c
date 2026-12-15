@@ -166,6 +166,7 @@ void close_window(WindowData *win_data) {
     }
 
     clear_lane_sources(win_data);
+    clear_instruction_filter(win_data);
     free(win_data->trace_watch.path);
     for (size_t i = 0; i < win_data->marker_count; ++i)
         free(win_data->markers[i].name);
@@ -940,6 +941,7 @@ static const Instruction *seek_instruction(WindowData *win_data, uint64_t *index
 }
 
 static bool visible_instruction(WindowData *win_data, uint64_t *index, bool forward) {
+    if (win_data->filtered_ids != NULL) return filtered_instruction(win_data, index, forward);
     return seek_instruction(win_data, index, forward, true) != NULL;
 }
 
@@ -1010,7 +1012,8 @@ void scroll_instruction_rows(WindowData *win_data, bool forward, uint64_t count,
             uint64_t next = win_data->first_instruction;
             if ((forward && next == UINT64_MAX) || (!forward && next == 0)) break;
             next = forward ? next+1 : next-1;
-            if (!show_empty_rows && !visible_instruction(win_data, &next, forward)) break;
+            if ((!show_empty_rows || win_data->filtered_ids != NULL) &&
+                !visible_instruction(win_data, &next, forward)) break;
             win_data->first_instruction = next;
             win_data->first_subrow = forward ? 0 :
                 instruction_height(win_data, instruction_at(win_data, next))-1;
@@ -1048,8 +1051,10 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
             win_data->reveal_jump_row = false;
         while (used < budget) {
             bool reveal = count == 0 && win_data->reveal_jump_row;
-            if (!app_data->config.show_empty_rows &&
-                !reveal && !visible_instruction(win_data, &index, true)) break;
+            if (win_data->filtered_ids != NULL) {
+                if (!filtered_instruction(win_data, &index, true)) break;
+            } else if (!app_data->config.show_empty_rows &&
+                       !reveal && !visible_instruction(win_data, &index, true)) break;
             if (count == 0 && index != win_data->first_instruction) {
                 win_data->first_instruction = index;
                 win_data->first_subrow = 0;
@@ -1264,18 +1269,18 @@ void render_status_bar(ApplicationData *app_data) {
     if (app_data->mode == NORMAL && app_data->error == NO_ERROR &&
         !app_data->show_marker_delta && !app_data->show_clip_exported) {
         printw(" ");
-        if (app_data->copy_notice != NULL) {
-            printw("%s", app_data->copy_notice);
-            app_data->copy_notice = NULL;
-        if (app_data->status_notice != NULL) {
-            print_truncated(stdscr, getmaxy(stdscr)-1, command_col,
-                            _(app_data->status_notice),
+        const char *notice = app_data->copy_notice != NULL ? app_data->copy_notice : app_data->status_notice;
+        if (notice != NULL) {
+            print_truncated(stdscr, getmaxy(stdscr)-1, command_col, _(notice),
                             getmaxx(stdscr) - 7 - (int)length - command_col);
         } else {
-            printw(_("Empty rows: %s"),
-                   app_data->config.show_empty_rows ? _("on") : _("off"));
+            printw(_("Empty rows: %s"), app_data->config.show_empty_rows ? _("on") : _("off"));
+            if (app_data->windows_qtty != 0 &&
+                app_data->windows[app_data->window_focused]->filtered_ids != NULL)
+                printw(" | %s", _("Filtered (Esc to clear)"));
         }
     }
+    app_data->copy_notice = NULL;
     app_data->status_notice = NULL;
     disable_colors_app(app_data, COLOR_STATUS);
 

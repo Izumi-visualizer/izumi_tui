@@ -409,4 +409,5 @@ msgid "Instruction comparison"
 msgstr ""
 
 msgid "Esc: close   Up/Down: scroll"
+msgid "Filtered (Esc to clear)"
 msgstr ""

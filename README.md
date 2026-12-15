@@ -180,6 +180,7 @@ Enter runs the command. Esc closes help and returns to the same trace view.
 | `:nextflush` / `:prevflush` | Jump to the next or previous pipeline flush burst in the focused panel |
 | `:finddivergence [panel]` | Compare PC sequences and jump to their first mismatch |
 | `:compareinst [panel]` | Show the top instruction in each panel side by side |
+| `:filterinst <text> [context]` | Show instructions whose disassembly contains the given text |
 | `:next` | Next appearance of the last search |
 | `:prev` | Previous appearance of the last search |
 | `:gotocycle (cycle)` | Set the first visible cycle in the focused panel |
@@ -302,6 +303,11 @@ the PCs, disassembly, stage lanes, and durations. Each stage start is relative
 to that instruction's earliest recorded stage. Stages are shown in recorded
 order; differing fields on the same row are bold. Scroll with Up/Down (or
 `k`/`j`) and press Esc to return to the same trace positions.
+`:filterinst vsetvli 2` keeps each case-sensitive match plus two recorded
+instructions before and after it. Use a single token for the search text.
+Instruction IDs and cycle numbers are unchanged. Scrolling and searches stay
+within the filtered rows; Esc restores the previous unfiltered position.
+Opening or attaching a trace clears the focused panel's filter.
 
 > [!NOTE]
 > The `:set` commands are not persistent, so you will need to set them again on the next run.
