@@ -239,6 +239,7 @@ void render_active_at(ApplicationData *app_data);
 void active_at_input(ApplicationData *app_data, int ch);
 
 void move_visible_instruction(WindowData *win_data, bool forward, uint64_t count);
+bool jump_flush_burst(WindowData *win_data, bool forward);
 
 void scroll_instruction_rows(WindowData *win_data, bool forward, uint64_t count,
                              bool show_empty_rows);

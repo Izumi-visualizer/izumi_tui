@@ -439,6 +439,23 @@ ErrorKind nohighlight_cb(ApplicationData *app_data) {
     return NO_ERROR;
 }
 
+static ErrorKind navigate_flush(ApplicationData *app, bool forward) {
+    if (app->windows == NULL) return ERROR_NO_WINDOW;
+    WindowData *win = app->windows[app->window_focused];
+    if (win->tables_array->tables == NULL && win->filename == NULL)
+        return ERROR_NO_TRACE_OPEN;
+    if (!jump_flush_burst(win, forward)) return ERROR_NO_FLUSH_BURST;
+    return NO_ERROR;
+}
+
+ErrorKind nextflush_cb(ApplicationData *app_data) {
+    return navigate_flush(app_data, true);
+}
+
+ErrorKind prevflush_cb(ApplicationData *app_data) {
+    return navigate_flush(app_data, false);
+}
+
 ErrorKind quit_cb(ApplicationData *app_data) {
     app_data->quit_requested = true;
     return NO_ERROR;

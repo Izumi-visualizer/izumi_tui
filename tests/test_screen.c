@@ -1582,6 +1582,59 @@ static void active_cycle_picker(void) {
     cleanup_app(&app);
 }
 
+static void flush_navigation(void) {
+    ApplicationData app = {.config = {.bar_offset = 28, .stage_width = 3},
+                           .error = NO_ERROR};
+    CHECK(command(&app, "nextflush") == ERROR_NO_WINDOW);
+    new_window(&app);
+    new_window(&app);
+    WindowData *win = app.windows[1];
+    CHECK(command(&app, "nextflush") == ERROR_NO_TRACE_OPEN);
+    get_instruction(win->tables_array, 0);
+    line_of_data(win->tables_array, "L\t0\t0\t0x10: nop");
+    retire_instruction(win->tables_array, 10, "R\t0\t0\t1");
+    get_instruction(win->tables_array, 800);
+    new_stage(win->tables_array, 11, "S\t800\t0\tF");
+    retire_instruction(win->tables_array, 12, "R\t800\t0\t1");
+    get_instruction(win->tables_array, 801);
+    retire_instruction(win->tables_array, 13, "R\t801\t1\t0");
+    get_instruction(win->tables_array, 1024);
+    new_stage(win->tables_array, 13, "S\t1024\t0\tF");
+    retire_instruction(win->tables_array, 14, "R\t1024\t0\t1");
+    get_instruction(win->tables_array, 1025);
+    new_stage(win->tables_array, 14, "S\t1025\t0\tF");
+    retire_instruction(win->tables_array, 15, "R\t1025\t2\t0");
+    get_instruction(win->tables_array, 1026);
+    retire_instruction(win->tables_array, 16, "R\t1026\t0\t1");
+
+    win->first_subrow = 1;
+    CHECK(command(&app, "prevflush") == ERROR_NO_FLUSH_BURST && win->first_subrow == 1);
+    app.windows_synced = true;
+    CHECK(command(&app, "nextflush") == NO_ERROR);
+    CHECK(win->first_instruction == 1024 && win->first_subrow == 0);
+    CHECK(app.windows[0]->first_instruction == 0 && app.window_focused == 1);
+    render_window(&app, win);
+    CHECK(cell(win, 1, 1) == '!' && cell(win, 2, 1) == '!');
+    CHECK(cell(win, 3, 1) == '1');
+    CHECK(command(&app, "nextflush") == NO_ERROR && win->first_instruction == 1026);
+    CHECK(command(&app, "nextflush") == ERROR_NO_FLUSH_BURST);
+    render_window(&app, win);
+    CHECK(win->first_instruction == 1026 && cell(win, 1, 1) == '!');
+    CHECK(command(&app, "prevflush") == NO_ERROR && win->first_instruction == 1024);
+    CHECK(command(&app, "prevflush") == NO_ERROR && win->first_instruction == 0);
+    render_window(&app, win);
+    CHECK(win->first_instruction == 0 && cell(win, 1, 1) == '!');
+
+    win->first_instruction = 200;
+    CHECK(command(&app, "nextflush") == NO_ERROR && win->first_instruction == 1024);
+    win->first_instruction = 800;
+    CHECK(command(&app, "prevflush") == NO_ERROR && win->first_instruction == 0);
+    win->first_instruction = UINT64_MAX;
+    CHECK(command(&app, "nextflush") == ERROR_NO_FLUSH_BURST);
+    CHECK(command(&app, "prevflush") == NO_ERROR && win->first_instruction == 1026);
+    cleanup_app(&app);
+}
+
 int main(void) {
     begin_screen();
     RUN(panel_lifecycle);
@@ -1608,6 +1661,7 @@ int main(void) {
     RUN(instruction_summary_file);
     RUN(recent_traces);
     RUN(active_cycle_picker);
+    RUN(flush_navigation);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

@@ -40,6 +40,7 @@ enum ErrorKind_e {
     ERROR_CLIP_WRITE,
     ERROR_CLIP_EXISTS,
     ERROR_NO_INSTRUCTION,
+    ERROR_NO_FLUSH_BURST,
 
     ERRORS_AMOUNT,
     NO_ERROR
@@ -68,6 +69,7 @@ static char *error_msg[ERRORS_AMOUNT] = {
     N_("Could not write trace clip"),
     N_("Trace clip destination already exists"),
     N_("No instruction on the top row"),
+    N_("No flush burst in that direction"),
 };
 
 #endif

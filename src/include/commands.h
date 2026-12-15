@@ -56,6 +56,8 @@ CommandNoArgsCallback back_cb;
 CommandNoArgsCallback forward_cb;
 CommandFixedArglistCallback jumpmarker_cb;
 CommandNoArgsCallback nohighlight_cb;
+CommandNoArgsCallback nextflush_cb;
+CommandNoArgsCallback prevflush_cb;
 CommandNoArgsCallback quit_cb;
 CommandNoArgsCallback help_cb;
 CommandArglistCallback createmarker_cb;
@@ -100,6 +102,8 @@ const Command COMMANDS[] = {
     CMD_NO_ARGS("forward", forward_cb),
     CMD_FIXED_ARGLIST("jumpmarker", 1, jumpmarker_cb),
     CMD_NO_ARGS("nohighlight", nohighlight_cb),
+    CMD_NO_ARGS("nextflush", nextflush_cb),
+    CMD_NO_ARGS("prevflush", prevflush_cb),
     CMD_ALIAS("q", "quit"),
     CMD_NO_ARGS("quit", quit_cb),
     CMD_NO_ARGS("help", help_cb),

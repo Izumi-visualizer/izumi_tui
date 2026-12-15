@@ -369,3 +369,5 @@ msgstr "Actives al cicle %<PRIu64> | Instruccions: %zu"
 
 msgid "Up/Down: select   Enter: jump   Esc: close"
 msgstr "Amunt/Avall: triar   Retorn: saltar   Esc: tancar"
+msgid "No flush burst in that direction"
+msgstr "No hi ha cap buidatge de la canonada en aquesta direcció"

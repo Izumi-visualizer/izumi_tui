@@ -177,6 +177,7 @@ Enter runs the command. Esc closes help and returns to the same trace view.
 | `:findinst (instruction)` | Search and go to the first appearance of the instruction |
 | `:copyinst [path]` | Copy the top instruction in the focused panel as a plain-text summary |
 | `:activeat <cycle>` | List instructions with a stage active at the given cycle |
+| `:nextflush` / `:prevflush` | Jump to the next or previous pipeline flush burst in the focused panel |
 | `:next` | Next appearance of the last search |
 | `:prev` | Previous appearance of the last search |
 | `:gotocycle (cycle)` | Set the first visible cycle in the focused panel |
@@ -413,6 +414,14 @@ reach lower lanes of an instruction taller than the panel. Numeric prefixes
 work with `J`/`K`. Searching or opening a trace resets the within-instruction
 scroll offset. Resizing and timelines clip lane content to the available panel
 area.
+
+### Finding pipeline flushes
+
+Flushed instructions have a `!` in the left margin, even when they have no
+recorded stages. `:nextflush` and `:prevflush` jump to the first flushed
+instruction in a burst. A burst is a run of flushed instructions in recorded
+instruction order: missing IDs do not split it, but a recorded non-flushed
+instruction does. From inside a burst, `:prevflush` first returns to its start.
 
 ### Attaching other traces
 

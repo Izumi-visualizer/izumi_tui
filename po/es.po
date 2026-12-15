@@ -369,3 +369,5 @@ msgstr "Activas en el ciclo %<PRIu64> | Instrucciones: %zu"
 
 msgid "Up/Down: select   Enter: jump   Esc: close"
 msgstr "Arriba/Abajo: seleccionar   Intro: saltar   Esc: cerrar"
+msgid "No flush burst in that direction"
+msgstr "No hay ningún vaciado del cauce en esa dirección"

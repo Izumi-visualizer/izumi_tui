@@ -496,13 +496,16 @@ static void print_instruction_rows(ApplicationData *app_data, WindowData *win_da
             label = malloc(strlen(inst->instruction) + 3);
             snprintf(label, strlen(inst->instruction) + 3, "  %s", inst->instruction);
         }
+        bool selected = y == 1 && r == 0 && win_data->index == app_data->window_focused;
+        if (selected) wattron(win_data->win, A_REVERSE);
         if (label != NULL) {
-            bool selected = y == 1 && r == 0 && win_data->index == app_data->window_focused;
-            if (selected) wattron(win_data->win, A_REVERSE);
-            mvwaddnstr(win_data->win, y+r, 1, label, sidebar-1);
-            if (selected) wattroff(win_data->win, A_REVERSE);
+            uint64_t column = logical == 0 && inst->flushed ? 2 : 1;
+            if (column < sidebar)
+                mvwaddnstr(win_data->win, y+r, column, label, sidebar-column);
             free(label);
         }
+        if (inst->flushed) mvwaddch(win_data->win, y+r, 1, '!');
+        if (selected) wattroff(win_data->win, A_REVERSE);
         if (highlight) wattroff(win_data->win, highlight);
     }
     disable_colors_win(app_data, win_data, COLOR_TEXT);
@@ -733,32 +736,78 @@ static bool row_has_stages(WindowData *win_data, uint64_t index) {
 
 // Search actual instruction IDs, retaining those IDs for labels and searches.
 // Skip absent table ranges in one step rather than scanning every empty slot.
-static bool visible_instruction(WindowData *win_data, uint64_t *index, bool forward) {
+static const Instruction *seek_instruction(WindowData *win_data, uint64_t *index,
+                                           bool forward, bool visible_only) {
     InstructionTableArray *tables = win_data->tables_array;
     if (tables == NULL || tables->tables == NULL || tables->qtty_tables == 0)
-        return false;
+        return NULL;
     uint64_t limit = tables->qtty_tables * 256;
     if (*index >= limit) {
-        if (forward) return false;
+        if (forward) return NULL;
         *index = limit - 1;
     }
     for (;;) {
-        if (row_has_stages(win_data, *index)) return true;
-        if (tables->tables[*index/256] == NULL) {
+        const InstructionTable *table = tables->tables[*index/256];
+        if (table != NULL) {
+            const Instruction *inst = &table->content[*index%256];
+            if (inst->valid && (!visible_only || inst->flushed ||
+                                (inst->stages != NULL && inst->qtty_stages > 0)))
+                return inst;
+            if (forward) {
+                if (++*index >= limit) return NULL;
+            } else {
+                if (*index == 0) return NULL;
+                --*index;
+            }
+        } else {
             if (forward) {
                 *index = (*index/256 + 1) * 256;
-                if (*index >= limit) return false;
+                if (*index >= limit) return NULL;
             } else {
-                if (*index/256 == 0) return false;
+                if (*index/256 == 0) return NULL;
                 *index = (*index/256) * 256 - 1;
             }
-        } else if (forward) {
-            if (++*index >= limit) return false;
-        } else {
-            if (*index == 0) return false;
-            --*index;
         }
     }
+}
+
+static bool visible_instruction(WindowData *win_data, uint64_t *index, bool forward) {
+    return seek_instruction(win_data, index, forward, true) != NULL;
+}
+
+bool jump_flush_burst(WindowData *win_data, bool forward) {
+    uint64_t index = win_data->first_instruction, start = index;
+    const Instruction *inst;
+    if (forward) {
+        if (index == UINT64_MAX) return false;
+        // A gap in instruction IDs does not end the current burst.
+        uint64_t previous = index;
+        inst = seek_instruction(win_data, &previous, false, false);
+        bool in_burst = inst != NULL && inst->flushed;
+        ++index;
+        while ((inst = seek_instruction(win_data, &index, true, false)) != NULL) {
+            if (inst->flushed && !in_burst) {
+                start = index;
+                break;
+            }
+            in_burst = inst->flushed;
+            ++index;
+        }
+    } else {
+        while (index > 0) {
+            --index;
+            inst = seek_instruction(win_data, &index, false, false);
+            if (inst == NULL) break;
+            if (inst->flushed)
+                start = index;
+            else if (start != win_data->first_instruction)
+                break;
+        }
+    }
+    if (start == win_data->first_instruction) return false;
+    win_data->first_instruction = start;
+    win_data->first_subrow = 0;
+    return true;
 }
 
 void move_visible_instruction(WindowData *win_data, bool forward, uint64_t count) {

@@ -362,4 +362,5 @@ msgid "Active at cycle %<PRIu64> | Instructions: %zu"
 msgstr ""
 
 msgid "Up/Down: select   Enter: jump   Esc: close"
+msgid "No flush burst in that direction"
 msgstr ""
