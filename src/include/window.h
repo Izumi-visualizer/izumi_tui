@@ -140,6 +140,7 @@ struct WindowData_s {
 
     uint64_t first_instruction;
     uint64_t first_subrow; // Vertical offset inside a tall multi-lane instruction.
+    bool hide_stalls;
     uint64_t first_cycle;
     bool cycle_pinned; // Keep a marker or restored cycle across redraws.
     JumpHistory back;

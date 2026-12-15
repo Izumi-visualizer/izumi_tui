@@ -269,6 +269,10 @@ msgid "Watch open traces for changes."
 msgstr "Detecta cambios en las trazas abiertas."
 
 #: src/help.c:74
+msgid "Show or hide stall lanes in the focused panel."
+msgstr "Muestra u oculta los carriles de espera en el panel activo."
+
+#: src/help.c:74
 msgid "Toggle fullscreen for the focused panel."
 msgstr "Activa o desactiva la pantalla completa del panel activo."
 

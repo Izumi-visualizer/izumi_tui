@@ -205,6 +205,7 @@ Enter runs the command. Esc closes help and returns to the same trace view.
 | `:set stage_width (amount)` | Set width of the stage on the pipeline visualizer (not persistent) |
 | `:toggleemptyrows` | Toggle empty instruction rows across all panels |
 | `:set show_empty_rows on\|off` | Show empty instruction rows or hide them (default: `on`) |
+| `:set show_stalls on\|off` | Show or hide odd-numbered lanes in the focused panel (default: `on`) |
 | `:set watch_files on\|off` | Detect changes to open traces and offer to reload them (default: `off`) |
 | `:set color (element) (foreground color) (background color) <bold>` | Set color of the element (not persistent) |
 | `:panelsync` | Sync movement of all the panels |
@@ -434,6 +435,9 @@ the subrows and sorted numerically; gaps in the lane numbers do not reserve
 blank lines. Stages on odd-numbered lanes (1, 3, 5, ...) use black text
 on gray regardless of their label or source. Even-numbered lanes use the
 stage palette. Terminals with a basic ANSI palette use its light background slot.
+Use `:set show_stalls off` to hide odd-numbered lanes from the focused
+panel, including those from attachments. Their rows collapse without
+changing the trace data. Use `:set show_stalls on` to restore them.
 
 An instruction with multiple active lanes has one header showing its instruction
 ID, PC and label, followed by `Lane 0`, `Lane 1`, etc. Only lanes with a positive

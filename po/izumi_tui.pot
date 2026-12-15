@@ -269,6 +269,10 @@ msgid "Watch open traces for changes."
 msgstr ""
 
 #: src/help.c:74
+msgid "Show or hide stall lanes in the focused panel."
+msgstr ""
+
+#: src/help.c:74
 msgid "Toggle fullscreen for the focused panel."
 msgstr ""
 

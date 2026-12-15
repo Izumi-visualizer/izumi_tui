@@ -105,9 +105,12 @@ static void command_errors_and_settings(void) {
     CHECK(command(&app, "set watch_files on") == NO_ERROR && app.config.watch_files);
     CHECK(command(&app, "set watch_files off") == NO_ERROR && !app.config.watch_files);
     CHECK(command(&app, "set watch_files") == ERROR_WRONG_AMOUNT_ARGS);
+    CHECK(command(&app, "set show_stalls") == ERROR_WRONG_AMOUNT_ARGS);
+    CHECK(command(&app, "set show_stalls invalid") == ERROR_WRONG_ARGS);
     CHECK(command(&app, "panelsync") == NO_ERROR && app.windows_synced);
     CHECK(command(&app, "paneldesync") == NO_ERROR && !app.windows_synced);
     CHECK(command(&app, "ca") == NO_ERROR && app.windows == NULL);
+    CHECK(command(&app, "set show_stalls off") == ERROR_NO_WINDOW);
     CHECK(command(&app, "panelcmd j") == ERROR_NO_WINDOW && app.window_focused == 0);
     CHECK(command(&app, "panelcmd k") == ERROR_NO_WINDOW);
     CHECK(command(&app, "next") == ERROR_NO_WINDOW);

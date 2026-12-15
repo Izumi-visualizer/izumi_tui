@@ -366,9 +366,11 @@ static int compare_lane(const void *a, const void *b) {
 
 // Only lane/source pairs which have stage records occupy space. Values need
 // not be consecutive or start at zero; sort them, never allocate by max ID.
-static bool source_visible(const WindowData *window, uint32_t source) {
-    return source == 0 || source > window->lane_sources_amount ||
-           !window->lane_sources[source-1].hidden;
+static bool stage_visible(const WindowData *window, const Stage *stage) {
+    uint32_t source = stage->source;
+    return (!window->hide_stalls || stage->lane % 2 == 0) &&
+           (source == 0 || source > window->lane_sources_amount ||
+            !window->lane_sources[source-1].hidden);
 }
 
 static uint64_t instruction_lanes(const WindowData *window, Instruction *inst, LaneId **lanes) {
@@ -378,7 +380,7 @@ static uint64_t instruction_lanes(const WindowData *window, Instruction *inst, L
     *lanes = malloc(inst->qtty_stages * sizeof(LaneId));
     uint64_t stages = 0;
     for (uint64_t i = 0; i < inst->qtty_stages; ++i)
-        if (source_visible(window, inst->stages[i].source) &&
+        if (stage_visible(window, &inst->stages[i]) &&
             (inst->stages[i].open || inst->stages[i].duration > 0)) {
             (*lanes)[stages].source = inst->stages[i].source;
             (*lanes)[stages].lane = inst->stages[i].lane;
@@ -527,7 +529,7 @@ static void print_instruction_rows(ApplicationData *app_data, WindowData *win_da
         uint64_t left = sidebar + 1, available = width-1-left;
         for (uint64_t i = 0; i < inst->qtty_stages; ++i) {
             Stage *stage = &inst->stages[i];
-            if (!source_visible(win_data, stage->source) ||
+            if (!stage_visible(win_data, stage) ||
                 (stage->duration == 0 && !stage->open)) continue;
             uint64_t lane = 0;
             while (lanes[lane].source != stage->source ||
@@ -575,7 +577,7 @@ void print_instruction(ApplicationData *app_data, WindowData *win_data, Configur
         Instruction *inst, uint64_t y, uint64_t *first_cycle, uint64_t index) {
     if (inst != NULL && inst->valid)
         for (uint64_t i = 0; i < inst->qtty_stages; ++i)
-            if (source_visible(win_data, inst->stages[i].source) &&
+            if (stage_visible(win_data, &inst->stages[i]) &&
                 inst->stages[i].cycle < *first_cycle) *first_cycle = inst->stages[i].cycle;
     if (win_data->height < 2 || y >= win_data->height-1) return;
     uint64_t rows = instruction_height(win_data, inst);
@@ -1048,7 +1050,7 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
             used += rows;
             if (!aligned && !win_data->cycle_pinned && inst != NULL && inst->valid) {
                 for (uint64_t i = 0; i < inst->qtty_stages; ++i) {
-                    if (!source_visible(win_data, inst->stages[i].source)) continue;
+                    if (!stage_visible(win_data, &inst->stages[i])) continue;
                     if (inst->stages[i].cycle < earliest) earliest = inst->stages[i].cycle;
                     have_stage = true;
                 }

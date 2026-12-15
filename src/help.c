@@ -71,6 +71,8 @@ static const HelpEntry help_entries[] = {
         ":opensession <path>", ":opensession debug.session"},
     {":set watch_files", N_("Watch open traces for changes."), "set watch_files ",
         ":set watch_files <on|off>", ":set watch_files on"},
+    {":set show_stalls", N_("Show or hide stall lanes in the focused panel."), "set show_stalls ",
+        ":set show_stalls <on|off>", ":set show_stalls off"},
     {":maximize", N_("Toggle fullscreen for the focused panel."), "maximize"},
     {":resizepanel", N_("Set the focused panel's share of the screen."), "resizepanel ",
         ":resizepanel <percent|equal>", ":resizepanel 70"},

@@ -147,6 +147,22 @@ static void stall_stage_colors(void) {
     CHECK(PAIR_NUMBER(mvwinch(win->win, 3, 33)) == COLOR_STALL + 1);
     CHECK(PAIR_NUMBER(mvwinch(win->win, 3, 35)) == COLOR_STALL + 1);
     CHECK(PAIR_NUMBER(mvwinch(win->win, 2, 53)) == COLOR_STAGES + 3);
+
+    win->first_subrow = 2;
+    CHECK(command(&app, "set show_stalls off") == NO_ERROR);
+    CHECK(win->first_subrow == 0 && win->first_instruction == 0);
+    render_window(&app, win);
+    CHECK((mvwinch(win->win, 2, 33) & A_CHARTEXT) == 'F');
+    CHECK((mvwinch(win->win, 3, 33) & A_CHARTEXT) == ' ');
+    CHECK(inst->qtty_stages == 3);
+    CHECK(new_window(&app));
+    CHECK(!app.windows[1]->hide_stalls && win->hide_stalls);
+    app.window_focused = 0;
+    CHECK(command(&app, "set show_stalls on") == NO_ERROR);
+    render_window(&app, win);
+    CHECK((mvwinch(win->win, 3, 33) & A_CHARTEXT) == 'W');
+    win->first_subrow = 1;
+    CHECK(command(&app, "set show_stalls on") == NO_ERROR && win->first_subrow == 1);
     cleanup_app(&app);
 }
 

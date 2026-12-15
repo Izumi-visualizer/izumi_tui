@@ -221,6 +221,18 @@ ErrorKind set_cb(ApplicationData *app_data, const int argc, const char *argv[]) 
         const char* value = argv[1];
         if (!parse_u64(value, &app_data->config.stage_width)) return ERROR_WRONG_ARGS;
     }
+    else if (strcmp(config, "show_stalls") == 0) {
+        if (argc != 2) return ERROR_WRONG_AMOUNT_ARGS;
+        if (strcmp(argv[1], "on") != 0 && strcmp(argv[1], "off") != 0)
+            return ERROR_WRONG_ARGS;
+        if (app_data->windows_qtty == 0) return ERROR_NO_WINDOW;
+        WindowData *window = app_data->windows[app_data->window_focused];
+        bool hide = strcmp(argv[1], "off") == 0;
+        if (window->hide_stalls != hide) {
+            window->hide_stalls = hide;
+            window->first_subrow = 0;
+        }
+    }
     else if (strcmp(config, "show_empty_rows") == 0 || strcmp(config, "watch_files") == 0) {
         if (argc != 2) return ERROR_WRONG_AMOUNT_ARGS;
         bool *setting = strcmp(config, "show_empty_rows") == 0 ?
@@ -926,13 +938,16 @@ char *compute_autocomplete_suggestion(ApplicationData *app_data) {
     if (strcmp(command_name, "set") == 0) {
         // idx 1: first arg options
         if (idx == 1) {
-            const char *opts[] = {"bar_offset", "stage_width", "color", "show_empty_rows", "watch_files"};
+            const char *opts[] = {
+                "bar_offset", "stage_width", "color", "show_empty_rows", "show_stalls", "watch_files"
+            };
             result = complete_from_list(partial, opts, sizeof(opts)/sizeof(opts[0]));
             free_tokens(tokens, argc);
             return result;
         }
         if (argc >= 2 && idx == 2 &&
-            (strcmp(tokens[1], "show_empty_rows") == 0 || strcmp(tokens[1], "watch_files") == 0)) {
+            (strcmp(tokens[1], "show_empty_rows") == 0 ||
+             strcmp(tokens[1], "show_stalls") == 0 || strcmp(tokens[1], "watch_files") == 0)) {
             const char *opts[] = {"on", "off"};
             result = complete_from_list(partial, opts, 2);
             free_tokens(tokens, argc);
