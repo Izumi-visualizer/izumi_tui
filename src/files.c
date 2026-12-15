@@ -28,7 +28,6 @@
 #include <pwd.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #include "files.h"
@@ -88,9 +87,11 @@ char *read_file(const char * path, InstructionTableArray *tables_array) {
     FileData file_data = check_file(path);
 
     if (file_data.exists && file_data.is_file) {
-        free_InstructionTableArray(tables_array);
+        InstructionTableArray parsed;
+        if (!try_parse_file(path, &parsed)) return NULL;
 
-        *tables_array = parse_file(path);
+        free_InstructionTableArray(tables_array);
+        *tables_array = parsed;
 
         return file_basename(path);
     }
@@ -143,9 +144,12 @@ static void merge_trace(InstructionTableArray *tables_array,
     free_InstructionTableArray(&attached);
 }
 
-void attach_trace(const char *path, InstructionTableArray *tables_array,
+bool attach_trace(const char *path, InstructionTableArray *tables_array,
                   uint32_t source) {
-    merge_trace(tables_array, parse_file(path), source);
+    InstructionTableArray attached;
+    if (!try_parse_file(path, &attached)) return false;
+    merge_trace(tables_array, attached, source);
+    return true;
 }
 
 void watch_trace(TraceWatch *watch, char *path) {
@@ -193,27 +197,6 @@ static bool copy_snapshot(int input, FILE *snapshot, const struct stat *observed
            same_version(observed, &current);
 }
 
-static bool validate_snapshot(const char *path) {
-    // libizumi's parser calls exit() on bad input. Validate the very same
-    // bytes in a child before parsing in the TUI process.
-    pid_t child = fork();
-    if (child == 0) {
-        close(STDOUT_FILENO);
-        close(STDERR_FILENO);
-        InstructionTableArray tables = parse_file(path);
-        free_InstructionTableArray(&tables);
-        exit(EXIT_SUCCESS);
-    }
-    if (child < 0) return false;
-
-    int status;
-    pid_t waited;
-    do {
-        waited = waitpid(child, &status, 0);
-    } while (waited < 0 && errno == EINTR);
-    return waited == child && WIFEXITED(status) && WEXITSTATUS(status) == 0;
-}
-
 static bool parse_snapshot(const TraceWatch *watch, InstructionTableArray *tables) {
     int input = open(watch->path, O_RDONLY | O_NONBLOCK);
     if (input < 0) return false;
@@ -225,8 +208,7 @@ static bool parse_snapshot(const TraceWatch *watch, InstructionTableArray *table
 
     char path[64];
     snprintf(path, sizeof(path), "/proc/self/fd/%d", fileno(snapshot));
-    bool valid = copied && validate_snapshot(path);
-    if (valid) *tables = parse_file(path);
+    bool valid = copied && try_parse_file(path, tables);
     fclose(snapshot);
     return valid;
 }

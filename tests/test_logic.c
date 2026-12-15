@@ -165,7 +165,7 @@ static void files_and_attach(void) {
     name = read_file(primary, &array);
     CHECK(name != NULL && strcmp(name, primary) == 0);
     free(name);
-    attach_trace(extra, &array, 2);
+    CHECK(attach_trace(extra, &array, 2));
     Instruction *inst = get_instruction(&array, 0);
     CHECK(strcmp(inst->instruction, "add") == 0 && inst->finished && !inst->flushed);
     CHECK(inst->qtty_stages == 2 && inst->stages[0].source == 0 && inst->stages[1].source == 2);

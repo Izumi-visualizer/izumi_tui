@@ -47,6 +47,10 @@ msgstr "El fichero no existe"
 msgid "File is not a file"
 msgstr "La ruta no es un fichero regular"
 
+#: src/include/error.h:54
+msgid "Could not read trace"
+msgstr "No se pudo leer la traza"
+
 #: src/include/error.h:53
 msgid "No window created"
 msgstr "No se ha creado ninguna ventana"

@@ -69,6 +69,8 @@ int main(int argc, char *argv[]) {
                 WindowData *window = app_data.windows[app_data.window_focused];
                 watch_trace(&window->trace_watch, strdup(argv[i]));
                 window->filename = read_file(argv[i], window->tables_array);
+                if (window->filename == NULL)
+                    app_data.error = ERROR_TRACE_READ;
             }
 
             free(path);
