@@ -176,6 +176,7 @@ Enter runs the command. Esc closes help and returns to the same trace view.
 | `:findpc 0x(address)` | Search and go to the first appearance of the address |
 | `:findinst (instruction)` | Search and go to the first appearance of the instruction |
 | `:copyinst [path]` | Copy the top instruction in the focused panel as a plain-text summary |
+| `:activeat <cycle>` | List instructions with a stage active at the given cycle |
 | `:next` | Next appearance of the last search |
 | `:prev` | Previous appearance of the last search |
 | `:gotocycle (cycle)` | Set the first visible cycle in the focused panel |
@@ -273,6 +274,11 @@ to open the selection in the focused panel, or Esc to close the list.
 Paths are stored locally in `$XDG_STATE_HOME/izumi/recent`
 (default: `$HOME/.local/state/izumi/recent`). If the state directory is
 unavailable, Izumi still remembers traces opened during that run.
+`:activeat 120500` scans the focused panel, including attached lanes. A
+completed stage is active from its start up to, but excluding, its end.
+A stage with no recorded end is treated as open-ended. Each matching
+instruction appears once. Use Up/Down (or `j`/`k`) to select, Enter to
+jump to the instruction, or Esc to close the list.
 
 > [!NOTE]
 > The `:set` commands are not persistent, so you will need to set them again on the next run.

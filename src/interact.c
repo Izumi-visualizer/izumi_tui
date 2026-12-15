@@ -77,6 +77,11 @@ bool parse_input(ApplicationData *app_data, int ch) {
     // Terminal resized: nothing to do, the caller re-renders with the new size
     if (ch == KEY_RESIZE) return true;
 
+    if (app_data->active_ids != NULL) {
+        active_at_input(app_data, ch);
+        return true;
+    }
+
     if (app_data->showing_recent) {
         recent_trace_input(app_data, ch);
         return true;

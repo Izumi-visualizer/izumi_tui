@@ -1,5 +1,6 @@
 izumi_core_sources = \
     clip.c \
+    active_at.c \
     command_tree.c \
     commands.c \
     copyinst.c \

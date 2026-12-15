@@ -357,4 +357,9 @@ msgid "No recent traces"
 msgstr ""
 
 msgid "Up/Down: select   Enter: open   Esc: close"
+#, c-format
+msgid "Active at cycle %<PRIu64> | Instructions: %zu"
+msgstr ""
+
+msgid "Up/Down: select   Enter: jump   Esc: close"
 msgstr ""

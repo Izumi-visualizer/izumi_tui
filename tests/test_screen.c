@@ -1531,6 +1531,55 @@ static void recent_traces(void) {
     cleanup_app(&app);
     cleanup_app(&restored);
     remove_trace(file);
+    cleanup_app(&app);
+}
+
+static void active_cycle_picker(void) {
+    ApplicationData app = {.config = {.show_empty_rows = false, .bar_offset = 32,
+                                      .stage_width = 3}, .error = NO_ERROR};
+    CHECK(command(&app, "activeat 10") == ERROR_NO_WINDOW);
+    CHECK(command(&app, "activeat -1") == ERROR_WRONG_ARGS);
+    new_window(&app);
+    WindowData *win = app.windows[0];
+    CHECK(command(&app, "activeat 10") == ERROR_NO_TRACE_OPEN);
+    populate(win);
+    get_instruction(win->tables_array, 10);  // Valid but without stages.
+    get_instruction(win->tables_array, 12);
+    new_stage(win->tables_array, 12, "S\t12\t0\tZ");
+    end_stage(win->tables_array, 12, "E\t12\t0\tZ");
+    get_instruction(win->tables_array, 1026);
+    new_stage(win->tables_array, 12, "S\t1026\t7\tAttach");
+    get_instruction(win->tables_array, 1026)->stages[0].source = 1;
+    end_stage(win->tables_array, 13, "E\t1026\t7\tAttach");
+    CHECK(command(&app, "activeat 9") == ERROR_NO_RESULT);
+    CHECK(command(&app, "activeat 10") == NO_ERROR);
+    CHECK(app.active_count == 1 && app.active_ids[0] == 0);
+    CHECK(command(&app, "activeat 12") == NO_ERROR);
+    CHECK(app.active_count == 3 && app.active_ids[0] == 0 &&
+          app.active_ids[1] == 256 && app.active_ids[2] == 1026);
+    CHECK(parse_input(&app, KEY_UP) && app.active_selected == 0);
+    CHECK(parse_input(&app, KEY_DOWN) && app.active_selected == 1);
+    render(&app);
+    char text[100];
+    CHECK(mvinnstr(0, 0, text, 80) != ERR);
+    CHECK(strstr(text, "Active at cycle 12 | Instructions: 3") != NULL);
+    CHECK(mvinnstr(2, 0, text, 80) != ERR);
+    CHECK(strstr(text, "> 256 0x0000000000000020") != NULL);
+    CHECK(resizeterm(2, 12) == OK);
+    render(&app);
+    CHECK(resizeterm(30, 100) == OK);
+    CHECK(parse_input(&app, KEY_RESIZE) && app.active_selected == 1);
+    CHECK(parse_input(&app, 'x') && app.active_selected == 1);
+    CHECK(parse_input(&app, '\n') && win->first_instruction == 256 && app.active_ids == NULL);
+    render(&app);
+    CHECK(command(&app, "activeat 13") == NO_ERROR);
+    CHECK(app.active_count == 1 && app.active_ids[0] == 256);
+    CHECK(parse_input(&app, KEY_DOWN) && app.active_selected == 0);
+    CHECK(parse_input(&app, 27) && win->first_instruction == 256);
+    CHECK(command(&app, "activeat 18446744073709551615") == NO_ERROR);
+    CHECK(app.active_count == 1 && app.active_ids[0] == 1025);
+    parse_input(&app, 27);
+    cleanup_app(&app);
 }
 
 int main(void) {
@@ -1558,6 +1607,7 @@ int main(void) {
     RUN(searchable_help);
     RUN(instruction_summary_file);
     RUN(recent_traces);
+    RUN(active_cycle_picker);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

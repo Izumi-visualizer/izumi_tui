@@ -152,6 +152,7 @@ void close_window(WindowData *win_data) {
 
 void close_application(ApplicationData *app_data) {
     free_recent_traces(app_data);
+    free(app_data->active_ids);
     close_all_panels(app_data);
     free(app_data->command);
     free_command_history(&app_data->history);
@@ -219,6 +220,7 @@ void init_application(ApplicationData *app_data) {
     app_data->showing_recent = false;
     app_data->persist_recent = true;
     load_recent_traces(app_data);
+    app_data->active_ids = NULL;
     initscr();
     cbreak();
     noecho();
@@ -1151,6 +1153,10 @@ static void render_sources(ApplicationData *app_data) {
 }
 
 void render(ApplicationData *app_data) {
+    if (app_data->active_ids != NULL) {
+        render_active_at(app_data);
+        return;
+    }
     if (app_data->showing_recent) {
         render_recent_traces(app_data);
         return;

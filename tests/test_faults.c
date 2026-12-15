@@ -319,6 +319,23 @@ static void recent_state_failures(void) {
     else CHECK(unsetenv("XDG_STATE_HOME") == 0);
 }
 
+static void active_at_allocation_failure(void) {
+    InstructionTableArray tables;
+    init_InstructionTableArray(&tables);
+    for (unsigned i = 0; i < 40; ++i) {
+        char stage[40];
+        get_instruction(&tables, i);
+        snprintf(stage, sizeof(stage), "S\t%u\t0\tF", i);
+        new_stage(&tables, 0, stage);
+    }
+    WindowData win = {.tables_array = &tables};
+    WindowData *windows[] = {&win};
+    ApplicationData app = {.windows = windows, .windows_qtty = 1, .command = "activeat 0"};
+    realloc_after = 1;
+    CHECK(run_command(&app) == ERROR_ON_EXE && app.active_ids == NULL);
+    free_InstructionTableArray(&tables);
+}
+
 int main(void) {
     RUN(config_allocation_failures);
     RUN(path_allocation_failures);
@@ -330,5 +347,6 @@ int main(void) {
     RUN(help_prompt_allocation_failure);
     RUN(copy_summary_io_failures);
     RUN(recent_state_failures);
+    RUN(active_at_allocation_failure);
     return EXIT_SUCCESS;
 }
