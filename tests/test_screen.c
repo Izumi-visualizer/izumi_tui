@@ -262,11 +262,12 @@ static void searches_and_trace_commands(void) {
     CHECK(command(&app, "attach .") == ERROR_NOT_A_FILE);
     CHECK(command(&app, "attach /izumi-missing-test-path") == ERROR_FILE_NOT_EXISTS);
     app.windows[1]->first_instruction = 1025;
-    app.windows[1]->first_cycle = 100;
+    CHECK(command(&app, "gotocycle 100") == NO_ERROR);
     app.windows[1]->last_search.pattern = strdup("old search");
     snprintf(text, sizeof(text), "open %s", path);
     CHECK(command(&app, text) == NO_ERROR && app.windows[1]->first_instruction == 0);
-    CHECK(app.windows[1]->first_cycle == 0 && app.windows[1]->last_search.pattern == NULL);
+    CHECK(app.windows[1]->first_cycle == 0 && !app.windows[1]->cycle_pinned &&
+          app.windows[1]->last_search.pattern == NULL);
     CHECK(command(&app, "set color text red blue bold") == NO_ERROR);
     short fg, bg;
     CHECK(pair_content(COLOR_TEXT + 1, &fg, &bg) == OK && fg == COLOR_RED && bg == COLOR_BLUE);
@@ -285,6 +286,67 @@ static void searches_and_trace_commands(void) {
 
 static char cell(WindowData *win, int y, int x) {
     return (char)(mvwinch(win->win, y, x) & A_CHARTEXT);
+}
+
+static void horizontal_navigation(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3,
+                                      .show_empty_rows = false}};
+    CHECK(command(&app, "gotocycle 10") == ERROR_NO_WINDOW);
+    CHECK(command(&app, "autocycle") == ERROR_NO_WINDOW);
+    new_window(&app);
+    WindowData *win = app.windows[0];
+    populate(win);
+    render(&app);
+    CHECK(win->first_cycle == 10 && !win->cycle_pinned);
+
+    win->first_subrow = 1;
+    CHECK(parse_input(&app, KEY_RIGHT));
+    render(&app);
+    CHECK(win->cycle_pinned && win->first_cycle == 11);
+    CHECK(win->first_instruction == 0 && win->first_subrow == 1);
+    CHECK(cell(win, 1, 33) == 'F');  // Stage began at 10 and extends into the view.
+    CHECK(cell(win, 4, 37) == 'X' && cell(win, 4, 43) == 'X'); // Name and flush.
+    CHECK(resizeterm(30, 60) == OK);
+    render(&app);
+    CHECK(win->first_cycle == 11);
+    CHECK(parse_input(&app, KEY_LEFT));
+    CHECK(win->first_cycle == 10);
+    CHECK(parse_input(&app, 'H'));
+    CHECK(win->first_cycle == 3); // Seven cycle columns at this width.
+    CHECK(parse_input(&app, '2') && parse_input(&app, 'L'));
+    CHECK(win->first_cycle == 17);
+    CHECK(parse_input(&app, '5') && parse_input(&app, '0') && parse_input(&app, 'l'));
+    CHECK(win->first_cycle == 67 && app.number == 0);
+    CHECK(parse_input(&app, 'k'));
+    CHECK(win->first_cycle == 67 && win->first_subrow == 0);
+
+    CHECK(command(&app, "gotocycle -1") == ERROR_WRONG_ARGS && win->first_cycle == 67);
+    CHECK(command(&app, "gotocycle 18446744073709551614") == NO_ERROR);
+    CHECK(parse_input(&app, '2') && parse_input(&app, 'l'));
+    CHECK(win->first_cycle == UINT64_MAX);
+    CHECK(command(&app, "ctime 18446744073709551615") == NO_ERROR);
+    Instruction *inst = get_instruction(win->tables_array, 0);
+    inst->stages[0].cycle = UINT64_MAX;
+    render(&app);
+    CHECK(win->first_cycle == UINT64_MAX && cell(win, 2, 33) == 'F');
+    inst->stages[0].cycle = 10;
+    CHECK(parse_input(&app, 'h') && win->first_cycle == UINT64_MAX-1);
+    CHECK(command(&app, "autocycle") == NO_ERROR);
+    render(&app);
+    CHECK(win->first_cycle == 10 && !win->cycle_pinned);
+
+    new_window(&app);
+    WindowData *other = app.windows[1];
+    CHECK(command(&app, "gotocycle 0") == NO_ERROR && win->first_cycle == 10);
+    CHECK(parse_input(&app, 'h') && other->first_cycle == 0);
+    CHECK(parse_input(&app, 'l') && other->first_cycle == 1 && win->first_cycle == 10);
+    CHECK(command(&app, "panelsync") == NO_ERROR);
+    CHECK(parse_input(&app, 'l') && other->first_cycle == 2 && win->first_cycle == 11);
+    app.config.bar_offset = 100;
+    CHECK(parse_input(&app, 'L') && other->first_cycle == 2 && win->first_cycle == 11);
+
+    CHECK(resizeterm(30, 100) == OK);
+    cleanup_app(&app);
 }
 
 static void rendering_and_resize(void) {
@@ -653,6 +715,7 @@ int main(void) {
     RUN(command_history);
     RUN(navigation_and_input);
     RUN(searches_and_trace_commands);
+    RUN(horizontal_navigation);
     RUN(rendering_and_resize);
     RUN(rendering_and_navigation_edges);
     RUN(long_file_names);

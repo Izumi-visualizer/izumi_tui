@@ -117,6 +117,7 @@ struct WindowData_s {
     uint64_t first_instruction;
     uint64_t first_subrow; // Vertical offset inside a tall multi-lane instruction.
     uint64_t first_cycle;
+    bool cycle_pinned;
 
     char *filename;
     TraceWatch trace_watch;
@@ -190,6 +191,7 @@ void clear_lane_sources(WindowData *win_data);
 void print_instruction(ApplicationData *app_data, WindowData *win_data, Configuration *config, Instruction *inst, uint64_t y, uint64_t *first_cycle, uint64_t index);
 
 void get_window_data(WindowData *win_data, ApplicationData *app_data);
+uint64_t visible_cycle_columns(const WindowData *win_data, const Configuration *config);
 
 void open_menu(ApplicationData *app_data);
 

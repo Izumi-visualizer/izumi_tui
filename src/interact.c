@@ -78,6 +78,27 @@ bool parse_input(ApplicationData *app_data, int ch) {
 
     if (app_data->mode == NORMAL) {
         switch (ch) {
+            case 'h':
+            case KEY_LEFT:
+            case 'l':
+            case KEY_RIGHT:
+            case 'H':
+            case 'L': {
+                bool forward = ch == 'l' || ch == KEY_RIGHT || ch == 'L';
+                bool page = ch == 'H' || ch == 'L';
+                for (uint64_t i = 0; i < app_data->windows_qtty; ++i) {
+                    if (!app_data->windows_synced && i != app_data->window_focused) continue;
+                    WindowData *win = app_data->windows[i];
+                    uint64_t unit = page ? visible_cycle_columns(win, &app_data->config) : 1;
+                    if (unit == 0) continue;
+                    uint64_t count = app_data->number == 0 ? 1 : app_data->number;
+                    uint64_t limit = forward ? UINT64_MAX-win->first_cycle : win->first_cycle;
+                    uint64_t shift = count > limit/unit ? limit : count*unit;
+                    win->first_cycle = forward ? win->first_cycle+shift : win->first_cycle-shift;
+                    win->cycle_pinned = true;
+                }
+                break;
+            }
             case 'j':
             case KEY_DOWN:
             case 'k':
