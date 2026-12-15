@@ -46,6 +46,9 @@ CommandFixedArglistCallback findpc_cb;
 CommandFixedArglistCallback findinst_cb;
 CommandNoArgsCallback next_cb;
 CommandNoArgsCallback prev_cb;
+CommandNoArgsCallback back_cb;
+CommandNoArgsCallback forward_cb;
+CommandFixedArglistCallback jumpmarker_cb;
 CommandNoArgsCallback quit_cb;
 CommandArglistCallback createmarker_cb;
 CommandFixedArglistCallback removemarker_cb;
@@ -76,6 +79,9 @@ const Command COMMANDS[] = {
     CMD_FIXED_ARGLIST("findinst", 1, findinst_cb),
     CMD_NO_ARGS("next", next_cb),
     CMD_NO_ARGS("prev", prev_cb),
+    CMD_NO_ARGS("back", back_cb),
+    CMD_NO_ARGS("forward", forward_cb),
+    CMD_FIXED_ARGLIST("jumpmarker", 1, jumpmarker_cb),
     CMD_ALIAS("q", "quit"),
     CMD_NO_ARGS("quit", quit_cb),
     CMD_ALIAS("ctime", "createmarker"),

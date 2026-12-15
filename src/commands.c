@@ -100,6 +100,8 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     window->first_instruction = 0;
     window->first_cycle = 0;
     window->cycle_pinned = false;
+    window->back.count = 0;
+    window->forward.count = 0;
     return NO_ERROR;
 }
 
@@ -273,52 +275,88 @@ ErrorKind paneldesync_cb(ApplicationData *app_data) {
     return NO_ERROR;
 }
 
-ErrorKind findpc_cb(ApplicationData *app_data, const char * argv[]) {
-    const char *pattern = argv[0];
-
-    if (app_data->windows == NULL) return ERROR_NO_WINDOW;
-
-    FindResult result = find(app_data->windows[app_data->window_focused]->tables_array, pattern, PC, DOWN, app_data->windows[app_data->window_focused]->first_instruction);
-    if (!result.valid) return ERROR_NO_RESULT;
-
-    app_data->windows[app_data->window_focused]->first_instruction = result.position;
-    app_data->windows[app_data->window_focused]->first_subrow = 0;
-
-    if (app_data->windows[app_data->window_focused]->last_search.pattern != NULL) {
-        free(app_data->windows[app_data->window_focused]->last_search.pattern);
+static void save_position(JumpHistory *history, const WindowData *window) {
+    if (history->count == JUMP_HISTORY_LIMIT) {
+        memmove(history->positions, history->positions + 1,
+                (JUMP_HISTORY_LIMIT - 1) * sizeof(history->positions[0]));
+        --history->count;
     }
+    history->positions[history->count++] = (TracePosition){
+        window->first_instruction, window->first_subrow, window->first_cycle
+    };
+}
 
-    app_data->windows[app_data->window_focused]->last_search.pattern = malloc(strlen(pattern) + 1);
-
-    strcpy(app_data->windows[app_data->window_focused]->last_search.pattern, pattern);
-
-    app_data->windows[app_data->window_focused]->last_search.data_kind = PC;
-
+static ErrorKind navigate_history(ApplicationData *app_data, bool forward) {
+    if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    WindowData *window = app_data->windows[app_data->window_focused];
+    JumpHistory *from = forward ? &window->forward : &window->back;
+    JumpHistory *to = forward ? &window->back : &window->forward;
+    if (from->count == 0) return ERROR_NO_JUMP;
+    save_position(to, window);
+    TracePosition position = from->positions[--from->count];
+    window->first_instruction = position.instruction;
+    window->first_subrow = position.subrow;
+    window->first_cycle = position.cycle;
+    window->cycle_pinned = true;
     return NO_ERROR;
 }
 
-ErrorKind findinst_cb(ApplicationData *app_data, const char * argv[]) {
-    const char *pattern = argv[0];
+ErrorKind back_cb(ApplicationData *app_data) {
+    return navigate_history(app_data, false);
+}
 
+ErrorKind forward_cb(ApplicationData *app_data) {
+    return navigate_history(app_data, true);
+}
+
+static void start_jump(WindowData *window) {
+    save_position(&window->back, window);
+    window->forward.count = 0;
+}
+
+ErrorKind jumpmarker_cb(ApplicationData *app_data, const char *argv[]) {
     if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    WindowData *window = app_data->windows[app_data->window_focused];
+    uint64_t index;
+    if (!parse_u64(argv[0], &index)) return ERROR_WRONG_ARGS;
+    if (index >= window->timelines_amount) return ERROR_IDX_BIGGER;
 
-    FindResult result = find(app_data->windows[app_data->window_focused]->tables_array, pattern, INST, DOWN, app_data->windows[app_data->window_focused]->first_instruction);
+    uint64_t cycle = window->timelines[index];
+    if (cycle != window->first_cycle) {
+        start_jump(window);
+        window->first_cycle = cycle;
+    }
+    window->cycle_pinned = true;
+    return NO_ERROR;
+}
+
+static void jump_to_instruction(WindowData *window, uint64_t instruction) {
+    if (window->first_instruction == instruction && window->first_subrow == 0) return;
+    start_jump(window);
+    window->first_instruction = instruction;
+    window->first_subrow = 0;
+    window->cycle_pinned = false;
+}
+
+static ErrorKind find_and_jump(ApplicationData *app_data, const char *pattern, FindDataKind kind) {
+    if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    WindowData *window = app_data->windows[app_data->window_focused];
+    FindResult result = find(window->tables_array, pattern, kind, DOWN, window->first_instruction);
     if (!result.valid) return ERROR_NO_RESULT;
 
-    app_data->windows[app_data->window_focused]->first_instruction = result.position;
-    app_data->windows[app_data->window_focused]->first_subrow = 0;
-
-    if (app_data->windows[app_data->window_focused]->last_search.pattern != NULL) {
-        free(app_data->windows[app_data->window_focused]->last_search.pattern);
-    }
-
-    app_data->windows[app_data->window_focused]->last_search.pattern = malloc(strlen(pattern) + 1);
-
-    strcpy(app_data->windows[app_data->window_focused]->last_search.pattern, pattern);
-
-    app_data->windows[app_data->window_focused]->last_search.data_kind = INST;
-
+    jump_to_instruction(window, result.position);
+    free(window->last_search.pattern);
+    window->last_search.pattern = strdup(pattern);
+    window->last_search.data_kind = kind;
     return NO_ERROR;
+}
+
+ErrorKind findpc_cb(ApplicationData *app_data, const char * argv[]) {
+    return find_and_jump(app_data, argv[0], PC);
+}
+
+ErrorKind findinst_cb(ApplicationData *app_data, const char * argv[]) {
+    return find_and_jump(app_data, argv[0], INST);
 }
 
 ErrorKind next_cb(ApplicationData *app_data) {
@@ -332,8 +370,7 @@ ErrorKind next_cb(ApplicationData *app_data) {
     FindResult result = find(app_data->windows[app_data->window_focused]->tables_array, pattern, app_data->windows[app_data->window_focused]->last_search.data_kind, DOWN, app_data->windows[app_data->window_focused]->first_instruction + 1);
     if (!result.valid) return ERROR_NO_RESULT;
 
-    app_data->windows[app_data->window_focused]->first_instruction = result.position;
-    app_data->windows[app_data->window_focused]->first_subrow = 0;
+    jump_to_instruction(app_data->windows[app_data->window_focused], result.position);
 
     return NO_ERROR;
 }
@@ -350,8 +387,7 @@ ErrorKind prev_cb(ApplicationData *app_data) {
     FindResult result = find(app_data->windows[app_data->window_focused]->tables_array, pattern, app_data->windows[app_data->window_focused]->last_search.data_kind, UP, app_data->windows[app_data->window_focused]->first_instruction - 1);
     if (!result.valid) return ERROR_NO_RESULT;
 
-    app_data->windows[app_data->window_focused]->first_instruction = result.position;
-    app_data->windows[app_data->window_focused]->first_subrow = 0;
+    jump_to_instruction(app_data->windows[app_data->window_focused], result.position);
 
     return NO_ERROR;
 }

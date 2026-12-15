@@ -76,6 +76,9 @@ msgstr "Panel %lu: la traza cambió. ¿Recargar? [y/N]"
 
 msgid "Reload? [y/N]"
 msgstr "¿Recargar? [y/N]"
+#: src/include/error.h:58
+msgid "No jump in that direction"
+msgstr "No hay ningún salto en esa dirección"
 
 #: src/main.c:32
 #, c-format

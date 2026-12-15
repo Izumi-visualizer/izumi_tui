@@ -76,6 +76,9 @@ msgstr "Tornar a carregar? [y/N]"
 
 msgid "Reload failed; keeping the open trace"
 msgstr "No s'ha pogut tornar a carregar la traça; es conserva la traça oberta"
+#: src/include/error.h:58
+msgid "No jump in that direction"
+msgstr "No hi ha cap salt en aquesta direcció"
 
 #: src/main.c:32
 #, c-format

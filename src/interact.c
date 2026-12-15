@@ -106,6 +106,7 @@ bool parse_input(ApplicationData *app_data, int ch) {
                 for (uint64_t i = 0; i < app_data->windows_qtty; ++i) {
                     if (!app_data->windows_synced && i != app_data->window_focused) continue;
                     WindowData *win = app_data->windows[i];
+                    win->cycle_pinned = false;
                     bool forward = ch == 'j' || ch == KEY_DOWN;
                     uint64_t count = app_data->number == 0 ? 1 : app_data->number;
                     win->first_subrow = 0;
@@ -126,6 +127,7 @@ bool parse_input(ApplicationData *app_data, int ch) {
                 for (uint64_t i = 0; i < app_data->windows_qtty; ++i) {
                     if (!app_data->windows_synced && i != app_data->window_focused) continue;
                     WindowData *win = app_data->windows[i];
+                    win->cycle_pinned = false;
                     uint64_t count = app_data->number == 0 ? 1 : app_data->number;
                     if (ch == KEY_NPAGE || ch == KEY_PPAGE)
                         count = win->height > 3 ? win->height-3 : 1;

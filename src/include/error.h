@@ -35,6 +35,7 @@ enum ErrorKind_e {
     ERROR_NO_RESULT,
     ERROR_IDX_BIGGER,
     ERROR_RELOAD_TRACE,
+    ERROR_NO_JUMP,
 
     ERRORS_AMOUNT,
     NO_ERROR
@@ -58,6 +59,7 @@ static char *error_msg[ERRORS_AMOUNT] = {
     N_("No result on the search"),
     N_("Index is bigger than array"),
     N_("Reload failed; keeping the open trace"),
+    N_("No jump in that direction"),
 };
 
 #endif

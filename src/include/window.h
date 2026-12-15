@@ -102,6 +102,18 @@ typedef struct {
     uint64_t cycle;
     char *name;
 } Marker;
+enum { JUMP_HISTORY_LIMIT = 100 };
+
+typedef struct {
+    uint64_t instruction;
+    uint64_t subrow;
+    uint64_t cycle;
+} TracePosition;
+
+typedef struct {
+    TracePosition positions[JUMP_HISTORY_LIMIT];
+    size_t count;
+} JumpHistory;
 
 struct WindowData_s {
     uint64_t x;
@@ -117,7 +129,9 @@ struct WindowData_s {
     uint64_t first_instruction;
     uint64_t first_subrow; // Vertical offset inside a tall multi-lane instruction.
     uint64_t first_cycle;
-    bool cycle_pinned;
+    bool cycle_pinned; // Keep a marker or restored cycle across redraws.
+    JumpHistory back;
+    JumpHistory forward;
 
     char *filename;
     TraceWatch trace_watch;

@@ -77,6 +77,8 @@ msgid "Panel %lu: trace changed. Reload? [y/N]"
 msgstr ""
 
 msgid "Reload? [y/N]"
+#: src/include/error.h:58
+msgid "No jump in that direction"
 msgstr ""
 
 #: src/main.c:32

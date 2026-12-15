@@ -171,6 +171,9 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 | `:prev` | Previous appearance of the last search |
 | `:gotocycle (cycle)` | Set the first visible cycle in the focused panel |
 | `:autocycle` | Follow the earliest stage in the focused panel's visible rows again |
+| `:back` | Return to the previous view in the focused panel's jump history |
+| `:forward` | Go forward in the focused panel's jump history |
+| `:jumpmarker (index)` | Put the indicated marker's cycle at the left edge without changing the instruction |
 | `:newpanel` | Create a new panel |
 | `:panelcmd j` | Select next panel |
 | `:panelcmd k` | Select previous panel |
@@ -199,6 +202,14 @@ Use the zero-based indices displayed next to the markers. For example, after
 
 The old `createtimeline`, `removetimeline`, and `movetimeline` names and
 their short aliases (`ctime`, `rmtime`, `mvtime`) still work.
+
+Jump history keeps up to 100 positions per panel. Successful searches,
+`:next`/`:prev`, and `:jumpmarker` record the view they leave. Scroll normally
+without adding entries; a new jump after `:back` clears the forward history.
+Opening a new primary trace clears that panel's history. A marker jump or
+history restore keeps its cycle at the left edge until you scroll or search
+to another row. Use `:ctime <cycle>` to create a marker and its displayed
+zero-based index with `:jumpmarker`.
 
 Paths passed to `:open`/`:o` and `:attach`/`:at` support `~/…` using `$HOME`
 and `~username/…` using that user's home directory. Autocomplete uses the same
