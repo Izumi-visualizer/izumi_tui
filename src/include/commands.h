@@ -54,6 +54,7 @@ CommandNoArgsCallback forward_cb;
 CommandFixedArglistCallback jumpmarker_cb;
 CommandNoArgsCallback nohighlight_cb;
 CommandNoArgsCallback quit_cb;
+CommandNoArgsCallback help_cb;
 CommandArglistCallback createmarker_cb;
 CommandFixedArglistCallback removemarker_cb;
 CommandFixedArglistCallback movemarker_cb;
@@ -95,6 +96,7 @@ const Command COMMANDS[] = {
     CMD_NO_ARGS("nohighlight", nohighlight_cb),
     CMD_ALIAS("q", "quit"),
     CMD_NO_ARGS("quit", quit_cb),
+    CMD_NO_ARGS("help", help_cb),
     CMD_ALIAS("ctime", "createmarker"),
     CMD_ALIAS("createtimeline", "createmarker"),
     CMD_ALIAS("cmark", "createmarker"),

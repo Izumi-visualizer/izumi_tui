@@ -155,8 +155,14 @@ catalogs with `make -C po update-po` (needs `xgettext` and `msgmerge`).
 
 ### Commands
 
+Use `:help` to browse commands and keyboard shortcuts without leaving Izumi.
+Type to filter by command, alias, keyword, or example. Use Up/Down to select
+an entry and Enter to copy a command into the prompt for editing. A second
+Enter runs the command. Esc closes help and returns to the same trace view.
+
 | Command | Description |
 |---------|-------------|
+| `:help` | Open searchable command and shortcut help |
 | `:q`    | Quit        |
 | `:quit` | Quit        |
 | `:open (path)`    | Open a file on the current panel |

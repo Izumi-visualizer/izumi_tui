@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: izumi_tui 0.2.1\n"
 "Report-Msgid-Bugs-To: https://github.com/Izumi-visualizer/izumi_tui/issues\n"
-"POT-Creation-Date: 2026-12-12 10:00+0100\n"
+"POT-Creation-Date: 2026-12-12 11:12+0100\n"
 "PO-Revision-Date: 2026-11-05 00:00+0100\n"
 "Last-Translator: Marc Marcos\n"
 "Language-Team: Spanish <es@li.org>\n"
@@ -108,12 +108,148 @@ msgstr ""
 "  -h, --help     muestra esta ayuda y sale\n"
 "  -v, --version  muestra la información de la versión y sale\n"
 
-#: src/window.c:321
+#: src/help.c:20
+msgid "Browse commands and keyboard shortcuts."
+msgstr "Consulta los comandos y atajos de teclado."
+
+#: src/help.c:21
+msgid "Open a trace in the focused panel."
+msgstr "Abre una traza en el panel activo."
+
+#: src/help.c:23
+msgid "Attach lanes from another trace to the focused panel."
+msgstr "Adjunta carriles de otra traza al panel activo."
+
+#: src/help.c:25
+msgid "Find an instruction by its program counter."
+msgstr "Busca una instrucción por su contador de programa."
+
+#: src/help.c:27
+msgid "Find an instruction by its disassembly."
+msgstr "Busca una instrucción por su código desensamblado."
+
+#: src/help.c:29
+msgid "Go to the next search match."
+msgstr "Ve a la siguiente coincidencia de la búsqueda."
+
+#: src/help.c:30
+msgid "Go to the previous search match."
+msgstr "Ve a la coincidencia anterior de la búsqueda."
+
+#: src/help.c:31
+msgid "Create a trace panel."
+msgstr "Crea un panel de traza."
+
+#: src/help.c:32
+msgid "Focus the next panel."
+msgstr "Activa el panel siguiente."
+
+#: src/help.c:33
+msgid "Focus the previous panel."
+msgstr "Activa el panel anterior."
+
+#: src/help.c:34
+msgid "Close the focused panel or the panel at an index."
+msgstr "Cierra el panel activo o el panel con el índice indicado."
+
+#: src/help.c:36
+msgid "Close all trace panels."
+msgstr "Cierra todos los paneles de traza."
+
+#: src/help.c:37
+msgid "Scroll all panels together."
+msgstr "Desplaza todos los paneles a la vez."
+
+#: src/help.c:38
+msgid "Scroll only the focused panel."
+msgstr "Desplaza solo el panel activo."
+
+#: src/help.c:39
+msgid "Toggle the display of empty instruction rows."
+msgstr "Alterna la visibilidad de las filas de instrucciones vacías."
+
+#: src/help.c:40
+msgid "Show or hide empty instruction rows."
+msgstr "Muestra u oculta las filas de instrucciones vacías."
+
+#: src/help.c:42
+msgid "Set the width of the instruction sidebar."
+msgstr "Ajusta el ancho de la barra lateral de instrucciones."
+
+#: src/help.c:44
+msgid "Set the width of each cycle cell."
+msgstr "Ajusta el ancho de cada celda de ciclo."
+
+#: src/help.c:46
+msgid "Set an element's foreground, background and optional bold style."
+msgstr "Ajusta el color del texto y del fondo de un elemento y, opcionalmente, la negrita."
+
+#: src/help.c:48
+msgid "Add a marker at a cycle or at the left edge."
+msgstr "Añade un marcador en un ciclo o en el borde izquierdo."
+
+#: src/help.c:50
+msgid "Move a marker to another cycle."
+msgstr "Mueve un marcador a otro ciclo."
+
+#: src/help.c:52
+msgid "Remove a marker by its index."
+msgstr "Elimina un marcador por su índice."
+
+#: src/help.c:54
+msgid "Exit Izumi."
+msgstr "Sal de Izumi."
+
+#: src/help.c:55
+msgid "Move down or up by instruction. The arrow keys also work."
+msgstr "Baja o sube una instrucción. También puedes usar las flechas."
+
+#: src/help.c:57
+msgid "Scroll down or up by display row, including inside tall instructions."
+msgstr "Baja o sube una fila de pantalla, incluso dentro de instrucciones de varias filas."
+
+#: src/help.c:59
+msgid "Scroll down or up by a page."
+msgstr "Baja o sube una página."
+
+#: src/help.c:60
+msgid "Go to the next or previous search match."
+msgstr "Ve a la siguiente coincidencia o a la anterior."
+
+#: src/help.c:61
+msgid "Enter command mode."
+msgstr "Entra en modo de comandos."
+
+#: src/help.c:62
+msgid "Accept a completion in command mode."
+msgstr "Acepta una sugerencia de autocompletado en modo de comandos."
+
+#: src/help.c:63
+msgid "Leave command mode or close help."
+msgstr "Sal del modo de comandos o cierra la ayuda."
+
+#: src/help.c:152
+msgid "Izumi help"
+msgstr "Ayuda de Izumi"
+
+#: src/help.c:155
+msgid "Filter: "
+msgstr "Filtro: "
+
+#: src/help.c:158
+msgid "Up/Down: select  Enter: copy command  Esc: close"
+msgstr "Arriba/abajo: selecciona  Intro: copia el comando  Esc: cierra"
+
+#: src/help.c:169
+msgid "No matching commands or shortcuts"
+msgstr "No hay comandos ni atajos que coincidan"
+
+#: src/window.c:318
 #, c-format
 msgid "Lane %lu"
 msgstr "Carril %lu"
 
-#: src/window.c:487
+#: src/window.c:607
 #, c-format
 msgid "Instruction ID: %lu"
 msgstr "ID de la instrucción: %lu"

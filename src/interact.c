@@ -26,6 +26,7 @@
 #include "command_tree.h"
 #include "error.h"
 #include "autocomplete.h"
+#include "help.h"
 
 static void reset_history_position(CommandHistory *history) {
     free(history->draft);
@@ -262,8 +263,7 @@ bool parse_input(ApplicationData *app_data, int ch) {
                 remember_command(&app_data->history, app_data->command);
                 reset_history_position(&app_data->history);
                 app_data->error = run_command(app_data);
-                app_data->mode = NORMAL;
-                app_data->error = run_command(app_data);
+                if (app_data->mode == COMMAND) app_data->mode = NORMAL;
                 break;
             case KEY_UP:
             case KEY_DOWN:
@@ -293,6 +293,9 @@ bool parse_input(ApplicationData *app_data, int ch) {
                 app_data->command[len] = ch;
                 break;
         }
+    }
+    else if (app_data->mode == HELP) {
+        handle_help_input(app_data, ch);
     }
 
     return true;

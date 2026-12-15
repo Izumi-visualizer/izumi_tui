@@ -37,6 +37,7 @@
 #include "error.h"
 #include "autocomplete.h"
 #include "i18n.h"
+#include "help.h"
 
 void get_window_data(WindowData *win_data, ApplicationData *app_data) {
     uint64_t rows = getmaxy(stdscr) - 1; // Reserve the status line.
@@ -1139,6 +1140,10 @@ static void render_sources(ApplicationData *app_data) {
 }
 
 void render(ApplicationData *app_data) {
+    if (app_data->mode == HELP) {
+        render_help(app_data);
+        return;
+    }
     if (app_data->mode == DETAILS) {
         render_details(app_data);
         return;

@@ -5,6 +5,7 @@
 #include "clip.h"
 #include "configure.h"
 #include "files.h"
+#include "interact.h"
 
 /* GNU ld wraps only application-object references. libc/ncurses/sanitizer
  * allocations remain untouched; failures are one-shot and opt-in. */
@@ -221,6 +222,16 @@ static void search_allocation_failure(void) {
     free_InstructionTableArray(&tables);
 }
 
+static void help_prompt_allocation_failure(void) {
+    ApplicationData app = {.error = NO_ERROR};
+    CHECK(command(&app, "help") == NO_ERROR && app.mode == HELP);
+    char *original = app.command;
+    strdup_after = 0;
+    CHECK(parse_input(&app, '\n'));
+    CHECK(app.mode == HELP && app.command == original && app.error == ERROR_ON_EXE);
+    free(app.command);
+}
+
 int main(void) {
     RUN(config_allocation_failures);
     RUN(path_allocation_failures);
@@ -229,5 +240,6 @@ int main(void) {
     RUN(clip_failures);
     RUN(attachment_allocation_failures);
     RUN(search_allocation_failure);
+    RUN(help_prompt_allocation_failure);
     return EXIT_SUCCESS;
 }

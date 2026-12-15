@@ -88,7 +88,8 @@ enum Mode_e {
     NORMAL,
     COMMAND,
     SOURCES,
-    DETAILS
+    DETAILS,
+    HELP
 };
 
 typedef enum Mode_e Mode;
@@ -188,6 +189,8 @@ struct ApplicationData_s {
     char *command;
     CommandHistory history;
     uint64_t number;
+    char help_query[96];
+    size_t help_selection;
 
     bool windows_synced;
 
