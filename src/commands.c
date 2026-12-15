@@ -127,6 +127,7 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     window->first_instruction = 0;
     window->first_cycle = 0;
     window->cycle_pinned = false;
+    window->reveal_jump_row = false;
     window->back.count = 0;
     window->forward.count = 0;
     return NO_ERROR;
@@ -382,6 +383,88 @@ static void jump_to_instruction(WindowData *window, uint64_t instruction) {
     window->first_instruction = instruction;
     window->first_subrow = 0;
     window->cycle_pinned = false;
+}
+
+/* Return the next labelled instruction, skipping unused slots and whole
+ * unallocated tables. Leave its ID in *position for the paired jump. */
+static const Instruction *next_pc(const InstructionTableArray *tables, uint64_t *position) {
+    uint64_t start = *position / 256;
+    for (uint64_t t = start; t < tables->qtty_tables; ++t) {
+        const InstructionTable *table = tables->tables[t];
+        if (table == NULL) continue;
+        for (size_t i = t == start ? *position % 256 : 0; i < 256; ++i) {
+            const Instruction *inst = &table->content[i];
+            if (inst->valid && inst->mem_addr != NULL) {
+                *position = t * 256 + i;
+                return inst;
+            }
+        }
+    }
+    return NULL;
+}
+
+static void show_divergence_row(WindowData *win, uint64_t id) {
+    win->first_instruction = id;
+    win->first_subrow = 0;
+    win->revealed_instruction = id;
+    win->reveal_jump_row = true;
+}
+
+static ErrorKind comparison_panel(ApplicationData *app, int argc, const char *argv[],
+                                  uint64_t *other) {
+    if (argc > 1) return ERROR_WRONG_AMOUNT_ARGS;
+    if (argc == 1) {
+        if (!parse_u64(argv[0], other)) return ERROR_WRONG_ARGS;
+        if (*other >= app->windows_qtty) return ERROR_IDX_BIGGER;
+    } else {
+        if (app->windows_qtty != 2) return ERROR_DIVERGENCE_PANEL;
+        *other = 1 - app->window_focused;
+    }
+    if (*other == app->window_focused) return ERROR_DIVERGENCE_PANEL;
+
+    WindowData *left = app->windows[app->window_focused];
+    WindowData *right = app->windows[*other];
+    if (left->tables_array->tables == NULL || right->tables_array->tables == NULL)
+        return ERROR_DIVERGENCE_TRACE;
+    return NO_ERROR;
+}
+
+ErrorKind compareinst_cb(ApplicationData *app, int argc, const char *argv[]) {
+    uint64_t other;
+    ErrorKind error = comparison_panel(app, argc, argv, &other);
+    if (error != NO_ERROR) return error;
+    return open_instruction_comparison(app, other);
+}
+
+ErrorKind finddivergence_cb(ApplicationData *app, int argc, const char *argv[]) {
+    uint64_t other;
+    ErrorKind error = comparison_panel(app, argc, argv, &other);
+    if (error != NO_ERROR) return error;
+    WindowData *left = app->windows[app->window_focused];
+    WindowData *right = app->windows[other];
+
+    uint64_t a = left->first_instruction, b = right->first_instruction;
+    const Instruction *x = next_pc(left->tables_array, &a);
+    const Instruction *y = next_pc(right->tables_array, &b);
+    if (x == NULL || y == NULL) return ERROR_DIVERGENCE_PC;
+
+    while (x != NULL && y != NULL && strcmp(x->mem_addr, y->mem_addr) == 0) {
+        /* When only one side ends, keep its last matching ID as an anchor. */
+        uint64_t next_a = a + 1, next_b = b + 1;
+        x = a == UINT64_MAX ? NULL : next_pc(left->tables_array, &next_a);
+        y = b == UINT64_MAX ? NULL : next_pc(right->tables_array, &next_b);
+        if (x != NULL) a = next_a;
+        if (y != NULL) b = next_b;
+    }
+    if (x == NULL && y == NULL) {
+        app->status_notice = N_("PC sequences match to the end");
+        return NO_ERROR;
+    }
+    show_divergence_row(left, a);
+    show_divergence_row(right, b);
+    app->status_notice = x == NULL || y == NULL ? N_("One PC sequence ends here") :
+        N_("First PC divergence");
+    return NO_ERROR;
 }
 
 static ErrorKind find_and_select(ApplicationData *app_data, const char *pattern, FindDataKind kind) {

@@ -1,4 +1,5 @@
 src/include/error.h
+src/commands.c
 src/main.c
 src/help.c
 src/window.c

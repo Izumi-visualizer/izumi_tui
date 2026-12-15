@@ -178,6 +178,8 @@ Enter runs the command. Esc closes help and returns to the same trace view.
 | `:copyinst [path]` | Copy the top instruction in the focused panel as a plain-text summary |
 | `:activeat <cycle>` | List instructions with a stage active at the given cycle |
 | `:nextflush` / `:prevflush` | Jump to the next or previous pipeline flush burst in the focused panel |
+| `:finddivergence [panel]` | Compare PC sequences and jump to their first mismatch |
+| `:compareinst [panel]` | Show the top instruction in each panel side by side |
 | `:next` | Next appearance of the last search |
 | `:prev` | Previous appearance of the last search |
 | `:gotocycle (cycle)` | Set the first visible cycle in the focused panel |
@@ -280,6 +282,26 @@ completed stage is active from its start up to, but excluding, its end.
 A stage with no recorded end is treated as open-ended. Each matching
 instruction appears once. Use Up/Down (or `j`/`k`) to select, Enter to
 jump to the instruction, or Esc to close the list.
+### Comparing two traces
+
+Open two traces and position the top row of each panel at the same event.
+`:finddivergence` compares the recorded PCs from those positions in instruction
+order. Use `:finddivergence <panel>` to select a zero-based comparison panel
+when more than two panels are open. Instruction IDs and cycle numbers can
+differ between the traces, and rows without a PC are skipped. The comparison
+includes recorded PCs for flushed instructions.
+
+At the first different PC, both panels jump to the differing rows. If one
+sequence runs out after a matching prefix, the shorter panel stays at its last
+PC and the longer panel jumps to its first extra PC. If both sequences match
+to the end, the panel positions stay unchanged.
+
+Use `:compareinst` to inspect the two top instructions side by side. With more
+than two panels, pass the zero-based index of the other panel. The view shows
+the PCs, disassembly, stage lanes, and durations. Each stage start is relative
+to that instruction's earliest recorded stage. Stages are shown in recorded
+order; differing fields on the same row are bold. Scroll with Up/Down (or
+`k`/`j`) and press Esc to return to the same trace positions.
 
 > [!NOTE]
 > The `:set` commands are not persistent, so you will need to set them again on the next run.

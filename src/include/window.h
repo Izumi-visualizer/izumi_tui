@@ -144,6 +144,8 @@ struct WindowData_s {
     JumpHistory forward;
     struct WindowData_s *alignment_peer;
     uint64_t alignment_cycle;
+    bool reveal_jump_row;
+    uint64_t revealed_instruction;
 
     char *filename;
     TraceWatch trace_watch;
@@ -171,6 +173,12 @@ typedef struct {
     char *draft;
 } CommandHistory;
 #define RECENT_LIMIT 10
+typedef struct {
+    bool active;
+    uint64_t panels[2];
+    size_t offset;
+    size_t max_offset;
+} InstructionComparison;
 
 struct ApplicationData_s {
     WindowData **windows;
@@ -212,10 +220,13 @@ struct ApplicationData_s {
     size_t active_count;
     size_t active_selected;
     uint64_t active_cycle;
+    const char *status_notice;
+    InstructionComparison comparison;
 };
 
 typedef struct ApplicationData_s ApplicationData;
 
+ErrorKind open_instruction_comparison(ApplicationData *app, uint64_t other);
 bool new_window(ApplicationData *app_data);
 
 void init_application(ApplicationData *app_data);

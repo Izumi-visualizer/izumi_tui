@@ -371,3 +371,50 @@ msgid "Up/Down: select   Enter: jump   Esc: close"
 msgstr "Amunt/Avall: triar   Retorn: saltar   Esc: tancar"
 msgid "No flush burst in that direction"
 msgstr "No hi ha cap buidatge de la canonada en aquesta direcció"
+msgid "Select a different panel to compare"
+msgstr "Tria un altre panell per comparar"
+
+msgid "Open traces in both panels"
+msgstr "Obre traces als dos panells"
+
+msgid "No PC to compare in one or both panels"
+msgstr "No hi ha cap PC per comparar en un panell o en tots dos"
+
+msgid "PC sequences match to the end"
+msgstr "Les seqüències de PC coincideixen fins al final"
+
+msgid "One PC sequence ends here"
+msgstr "Una seqüència de PC s’acaba aquí"
+
+msgid "First PC divergence"
+msgstr "Primera divergència de PC"
+
+msgid "Position both panels on an instruction"
+msgstr "Situa tots dos panells en una instrucció"
+
+#, c-format
+msgid "Panel %lu / instruction %lu"
+msgstr "Panell %lu / instrucció %lu"
+
+msgid "Unavailable"
+msgstr "No disponible"
+
+msgid "Stages (relative cycles)"
+msgstr "Etapes (cicles relatius)"
+
+msgid "No stages recorded"
+msgstr "No hi ha etapes registrades"
+
+#, c-format
+msgid "Start: +%lu  Duration: open"
+msgstr "Inici: +%lu  Durada: oberta"
+
+#, c-format
+msgid "Start: +%lu  Duration: %lu"
+msgstr "Inici: +%lu  Durada: %lu"
+
+msgid "Instruction comparison"
+msgstr "Comparació d’instruccions"
+
+msgid "Esc: close   Up/Down: scroll"
+msgstr "Esc: tanca   Amunt/Avall: desplaça"

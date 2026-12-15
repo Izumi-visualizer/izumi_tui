@@ -363,4 +363,50 @@ msgstr ""
 
 msgid "Up/Down: select   Enter: jump   Esc: close"
 msgid "No flush burst in that direction"
+msgid "Select a different panel to compare"
+msgstr ""
+
+msgid "Open traces in both panels"
+msgstr ""
+
+msgid "No PC to compare in one or both panels"
+msgstr ""
+
+msgid "PC sequences match to the end"
+msgstr ""
+
+msgid "One PC sequence ends here"
+msgstr ""
+
+msgid "First PC divergence"
+msgstr ""
+
+msgid "Position both panels on an instruction"
+msgstr ""
+
+#, c-format
+msgid "Panel %lu / instruction %lu"
+msgstr ""
+
+msgid "Unavailable"
+msgstr ""
+
+msgid "Stages (relative cycles)"
+msgstr ""
+
+msgid "No stages recorded"
+msgstr ""
+
+#, c-format
+msgid "Start: +%lu  Duration: open"
+msgstr ""
+
+#, c-format
+msgid "Start: +%lu  Duration: %lu"
+msgstr ""
+
+msgid "Instruction comparison"
+msgstr ""
+
+msgid "Esc: close   Up/Down: scroll"
 msgstr ""

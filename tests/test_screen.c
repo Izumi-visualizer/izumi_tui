@@ -1635,6 +1635,144 @@ static void flush_navigation(void) {
     cleanup_app(&app);
 }
 
+static void divergence(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3},
+                           .error = NO_ERROR};
+    CHECK(command(&app, "finddivergence") == ERROR_DIVERGENCE_PANEL);
+    CHECK(command(&app, "finddivergence 0 1") == ERROR_WRONG_AMOUNT_ARGS);
+    CHECK(command(&app, "finddivergence -1") == ERROR_WRONG_ARGS);
+    new_window(&app);
+    new_window(&app);
+    CHECK(command(&app, "finddivergence 1") == ERROR_DIVERGENCE_PANEL);
+    CHECK(command(&app, "finddivergence 2") == ERROR_IDX_BIGGER);
+    CHECK(command(&app, "finddivergence") == ERROR_DIVERGENCE_TRACE);
+    WindowData *a = app.windows[0], *b = app.windows[1];
+
+    get_instruction(a->tables_array, 0);
+    line_of_data(a->tables_array, "L\t0\t0\t0xdead: start");
+    get_instruction(a->tables_array, 256);
+    line_of_data(a->tables_array, "L\t256\t0\t0x10: nop");
+    get_instruction(a->tables_array, 257);
+    line_of_data(a->tables_array, "L\t257\t0\tlabel without PC");
+    get_instruction(a->tables_array, 1024);
+    line_of_data(a->tables_array, "L\t1024\t0\t0x20: add");
+    new_stage(a->tables_array, 10, "S\t1024\t0\tF");
+
+    get_instruction(b->tables_array, 4);
+    CHECK(command(&app, "finddivergence") == ERROR_DIVERGENCE_PC);
+    line_of_data(b->tables_array, "L\t4\t0\t0x10: other disassembly");
+    get_instruction(b->tables_array, 6);
+    line_of_data(b->tables_array, "L\t6\t0\t0x20: add");
+    new_stage(b->tables_array, 40, "S\t6\t0\tF");
+
+    a->first_instruction = 200;
+    a->first_subrow = 1;
+    CHECK(command(&app, "finddivergence") == NO_ERROR);
+    CHECK(a->first_instruction == 200 && a->first_subrow == 1 && b->first_instruction == 0);
+    CHECK(strcmp(app.status_notice, "PC sequences match to the end") == 0);
+    render_status_bar(&app);
+    CHECK(app.status_notice == NULL);
+
+    get_instruction(a->tables_array, 1025);
+    line_of_data(a->tables_array, "L\t1025\t0\t0x30: mul");
+    CHECK(command(&app, "finddivergence") == NO_ERROR);
+    CHECK(a->first_instruction == 1025 && b->first_instruction == 6);
+    CHECK(strcmp(app.status_notice, "One PC sequence ends here") == 0);
+    render(&app);
+    char text[100];
+    CHECK(mvwinnstr(a->win, 1, 0, text, 30) != ERR);
+    CHECK(strstr(text, "1025 0x0000000000000030") != NULL);
+
+    get_instruction(b->tables_array, 7);
+    line_of_data(b->tables_array, "L\t7\t0\t0x40: sub");
+    a->first_instruction = 256;
+    b->first_instruction = 4;
+    a->first_subrow = b->first_subrow = 1;
+    new_window(&app);
+    app.window_focused = 0;
+    CHECK(command(&app, "finddivergence") == ERROR_DIVERGENCE_PANEL);
+    CHECK(command(&app, "finddivergence 1") == NO_ERROR);
+    CHECK(a->first_instruction == 1025 && b->first_instruction == 7);
+    CHECK(a->first_subrow == 0 && b->first_subrow == 0 && app.window_focused == 0);
+    CHECK(app.windows[2]->first_instruction == 0);
+    render(&app);
+    CHECK(mvinnstr(getmaxy(stdscr)-1, 0, text, 70) != ERR);
+    CHECK(strstr(text, "First PC divergence") != NULL);
+    CHECK(mvwinnstr(b->win, 1, 0, text, 30) != ERR);
+    CHECK(strstr(text, "7 0x0000000000000040") != NULL);
+    CHECK(parse_input(&app, 'k'));
+    render(&app);
+    CHECK(a->first_instruction == 1024 && !a->reveal_jump_row);
+    cleanup_app(&app);
+}
+
+static void compare_instructions(void) {
+    ApplicationData app = {.config = {.bar_offset = 32, .stage_width = 3},
+                           .error = NO_ERROR};
+    new_window(&app);
+    new_window(&app);
+    CHECK(command(&app, "compareinst") == ERROR_DIVERGENCE_TRACE);
+    WindowData *a = app.windows[0], *b = app.windows[1];
+    populate(a);
+    populate(b);
+    b->first_instruction = 100;
+    CHECK(command(&app, "compareinst") == ERROR_COMPARISON_INSTRUCTION);
+    CHECK(!app.comparison.active);
+    b->first_instruction = 0;
+    app.window_focused = 0;
+    a->first_subrow = 1;
+    const char *args = "L\t4\t0\t0x30: mul a0, a1 \xff";
+    get_instruction(b->tables_array, 4);
+    line_of_data(b->tables_array, args);
+    new_stage(b->tables_array, 50, "S\t4\t0\tF");
+    new_stage(b->tables_array, 57, "S\t4\t7\tstall");
+    b->first_instruction = 4;
+    CHECK(command(&app, "compareinst 1") == NO_ERROR);
+    render(&app);
+    char text[101];
+    CHECK(mvinnstr(0, 0, text, 90) != ERR);
+    CHECK(strstr(text, "Instruction comparison") != NULL);
+    CHECK(mvinnstr(2, 0, text, 90) != ERR);
+    CHECK(strstr(text, "0x0000000000000010") != NULL);
+    CHECK(strstr(text, "0x0000000000000030") != NULL);
+    CHECK((mvinch(2, 0) & A_BOLD) != 0);
+    CHECK(mvinnstr(3, 51, text, 45) != ERR);
+    CHECK(strstr(text, "mul a0, a1 ?") != NULL);
+    CHECK(mvinnstr(7, 0, text, 90) != ERR);
+    CHECK(strstr(text, "Start: +0") != NULL && strstr(text+51, "Start: +0") != NULL);
+    CHECK(mvinnstr(10, 0, text, 90) != ERR);
+    CHECK(strstr(text, "Start: +0  Duration: 3") != NULL);
+    CHECK(strstr(text+51, "Start: +7  Duration: open") != NULL);
+    CHECK(app.comparison.max_offset == 0);
+    CHECK(parse_input(&app, KEY_DOWN) && app.comparison.offset == 0);
+    CHECK(parse_input(&app, KEY_UP) && app.comparison.offset == 0);
+
+    CHECK(resizeterm(6, 25) == OK);
+    render(&app);
+    CHECK(app.comparison.max_offset > 0);
+    CHECK(parse_input(&app, KEY_DOWN) && app.comparison.offset == 1);
+    CHECK(parse_input(&app, 'k') && app.comparison.offset == 0);
+    CHECK(parse_input(&app, 'j') && app.comparison.offset == 1);
+    CHECK(parse_input(&app, ':') && app.mode == NORMAL);
+    CHECK(resizeterm(2, 2) == OK);
+    CHECK(parse_input(&app, KEY_RESIZE));
+    render(&app);
+    CHECK(resizeterm(30, 100) == OK);
+    render(&app);
+    CHECK(app.comparison.offset == 0);
+    CHECK(parse_input(&app, 27) && !app.comparison.active);
+    CHECK(a->first_instruction == 0 && a->first_subrow == 1 && b->first_instruction == 4);
+    render(&app);
+
+    get_instruction(b->tables_array, 5);
+    b->first_instruction = 5;
+    CHECK(command(&app, "compareinst") == NO_ERROR);
+    render(&app);
+    CHECK(mvinnstr(4, 51, text, 45) != ERR);
+    CHECK(strstr(text, "No stages recorded") != NULL);
+    cleanup_app(&app);
+}
+
 int main(void) {
     begin_screen();
     RUN(panel_lifecycle);
@@ -1662,6 +1800,8 @@ int main(void) {
     RUN(recent_traces);
     RUN(active_cycle_picker);
     RUN(flush_navigation);
+    RUN(divergence);
+    RUN(compare_instructions);
     endwin();
     delscreen(screen);
     CHECK(fclose(input) == 0 && fclose(output) == 0);

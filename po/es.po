@@ -371,3 +371,50 @@ msgid "Up/Down: select   Enter: jump   Esc: close"
 msgstr "Arriba/Abajo: seleccionar   Intro: saltar   Esc: cerrar"
 msgid "No flush burst in that direction"
 msgstr "No hay ningún vaciado del cauce en esa dirección"
+msgid "Select a different panel to compare"
+msgstr "Selecciona otro panel para comparar"
+
+msgid "Open traces in both panels"
+msgstr "Abre trazas en ambos paneles"
+
+msgid "No PC to compare in one or both panels"
+msgstr "No hay PC para comparar en uno o ambos paneles"
+
+msgid "PC sequences match to the end"
+msgstr "Las secuencias de PC coinciden hasta el final"
+
+msgid "One PC sequence ends here"
+msgstr "Una secuencia de PC termina aquí"
+
+msgid "First PC divergence"
+msgstr "Primera divergencia de PC"
+
+msgid "Position both panels on an instruction"
+msgstr "Sitúa ambos paneles en una instrucción"
+
+#, c-format
+msgid "Panel %lu / instruction %lu"
+msgstr "Panel %lu / instrucción %lu"
+
+msgid "Unavailable"
+msgstr "No disponible"
+
+msgid "Stages (relative cycles)"
+msgstr "Etapas (ciclos relativos)"
+
+msgid "No stages recorded"
+msgstr "Sin etapas registradas"
+
+#, c-format
+msgid "Start: +%lu  Duration: open"
+msgstr "Inicio: +%lu  Duración: abierta"
+
+#, c-format
+msgid "Start: +%lu  Duration: %lu"
+msgstr "Inicio: +%lu  Duración: %lu"
+
+msgid "Instruction comparison"
+msgstr "Comparación de instrucciones"
+
+msgid "Esc: close   Up/Down: scroll"
+msgstr "Esc: cerrar   Arriba/Abajo: desplazar"

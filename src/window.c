@@ -115,6 +115,31 @@ bool new_window(ApplicationData *app_data) {
     app_data->window_focused = app_data->windows_qtty++;
     windows[app_data->window_focused] = win;
     return true;
+    get_window_data(win_data, app_data);
+
+    win_data->win = newwin(win_data->height, win_data->width, win_data->y, win_data->x);
+
+    win_data->filename = NULL;
+    win_data->first_instruction = 0;
+    win_data->first_subrow = 0;
+    win_data->first_cycle = 0;
+    win_data->reveal_jump_row = false;
+
+    win_data->tables_array = malloc(sizeof(InstructionTableArray));
+    win_data->tables_array->qtty_tables = 0;
+    win_data->tables_array->avail_tables = 0;
+    win_data->tables_array->tables = NULL;
+
+    win_data->last_search.pattern = NULL;
+    win_data->last_search.data_kind = PC;
+
+    win_data->timelines_amount = 0;
+    win_data->timelines = NULL;
+
+    win_data->lane_sources_amount = 0;
+    win_data->lane_sources = NULL;
+
+    app_data->window_focused = app_data->windows_qtty - 1;
 }
 
 void close_window(WindowData *win_data) {
@@ -165,6 +190,7 @@ void close_all_panels(ApplicationData *app_data) {
     // Closed panels may still occupy lines the background has not modified.
     if (app_data->windows_qtty != 0 && stdscr != NULL) touchwin(stdscr);
     if (app_data->mode == SOURCES) app_data->mode = NORMAL;
+    app_data->comparison.active = false;
     for (uint64_t i = 0; i < app_data->windows_qtty; i++) {
         if (app_data->windows[i] != NULL) {
             close_window(app_data->windows[i]);
@@ -187,6 +213,7 @@ void close_panel(ApplicationData *app_data, uint64_t panel_id) {
         if (app_data->sized_panel == app_data->windows[panel_id])
             app_data->sized_panel = NULL;
         if (app_data->mode == SOURCES) app_data->mode = NORMAL;
+        app_data->comparison.active = false;
         close_window(app_data->windows[panel_id]);
 
         app_data->windows_qtty--;
@@ -267,6 +294,8 @@ void init_application(ApplicationData *app_data) {
     app_data->show_marker_delta = false;
     app_data->show_clip_exported = false;
     app_data->error = NO_ERROR;
+    app_data->status_notice = NULL;
+    app_data->comparison = (InstructionComparison){0};
 
     execute_config_commands(app_data, read_config_file(get_config_path()));
 }
@@ -729,6 +758,145 @@ static void render_details(ApplicationData *app_data) {
     doupdate();
 }
 
+ErrorKind open_instruction_comparison(ApplicationData *app, uint64_t other) {
+    InstructionComparison view = {.active = true, .panels = {app->window_focused, other}};
+    for (size_t side = 0; side < 2; ++side) {
+        WindowData *win = app->windows[view.panels[side]];
+        Instruction *inst = instruction_at(win, win->first_instruction);
+        if (inst == NULL || !inst->valid) return ERROR_COMPARISON_INSTRUCTION;
+    }
+    app->comparison = view;
+    return NO_ERROR;
+}
+
+typedef struct {
+    size_t row, offset, height;
+    int widths[2], columns[2];
+} ComparisonPage;
+
+/* Wrap each field by terminal cells. Invalid or nonprinting trace bytes are
+ * displayed as '?' so they cannot move the cursor outside a column. */
+static size_t comparison_text(const ComparisonPage *page, size_t side, const char *text) {
+    int col = 0, width = page->widths[side];
+    size_t row = page->row;
+    mbstate_t state = {0};
+    for (size_t i = 0; text[i] != '\0';) {
+        wchar_t ch;
+        size_t bytes = mbrtowc(&ch, text + i, MB_CUR_MAX, &state);
+        bool invalid = bytes > MB_CUR_MAX;
+        if (invalid) {
+            memset(&state, 0, sizeof(state));
+            bytes = 1;
+        }
+        int cells = invalid ? -1 : wcwidth(ch);
+        bool replace = cells < 1 || cells > width;
+        if (replace) cells = 1;
+        if (col + cells > width) {
+            ++row;
+            col = 0;
+        }
+        if (row >= page->offset && row - page->offset < page->height)
+            mvaddnstr(1 + (int)(row - page->offset), page->columns[side] + col,
+                      replace ? "?" : text + i, replace ? 1 : bytes);
+        col += cells;
+        i += bytes;
+    }
+    return row + 1;
+}
+
+static void comparison_pair(ComparisonPage *page, const char *left, const char *right,
+                            bool highlight) {
+    bool different = highlight && strcmp(left, right) != 0;
+    if (different) attron(A_BOLD);
+    size_t end_left = comparison_text(page, 0, left);
+    size_t end_right = comparison_text(page, 1, right);
+    if (different) attroff(A_BOLD);
+    page->row = end_left > end_right ? end_left : end_right;
+}
+
+static void comparison_body(ApplicationData *app, ComparisonPage *page) {
+    WindowData *windows[2];
+    Instruction *inst[2];
+    char field[2][256];
+    uint64_t origin[2] = {UINT64_MAX, UINT64_MAX};
+    uint64_t count[2];
+    for (size_t side = 0; side < 2; ++side) {
+        windows[side] = app->windows[app->comparison.panels[side]];
+        uint64_t id = windows[side]->first_instruction;
+        inst[side] = instruction_at(windows[side], id);
+        if (inst[side] != NULL && !inst[side]->valid) inst[side] = NULL;
+        count[side] = inst[side] == NULL ? 0 : inst[side]->qtty_stages;
+        for (uint64_t i = 0; i < count[side]; ++i)
+            if (inst[side]->stages[i].cycle < origin[side])
+                origin[side] = inst[side]->stages[i].cycle;
+        snprintf(field[side], sizeof(field[side]), _("Panel %lu / instruction %lu"),
+                 windows[side]->index, id);
+    }
+    comparison_pair(page, field[0], field[1], false);
+    for (size_t side = 0; side < 2; ++side)
+        snprintf(field[side], sizeof(field[side]), "PC: %s",
+                 inst[side] != NULL && inst[side]->mem_addr != NULL ?
+                 inst[side]->mem_addr : _("Unavailable"));
+    comparison_pair(page, field[0], field[1], true);
+    comparison_pair(page,
+                    inst[0] != NULL && inst[0]->instruction != NULL ? inst[0]->instruction : _("Unavailable"),
+                    inst[1] != NULL && inst[1]->instruction != NULL ? inst[1]->instruction : _("Unavailable"),
+                    true);
+    comparison_pair(page, count[0] ? _("Stages (relative cycles)") : _("No stages recorded"),
+                    count[1] ? _("Stages (relative cycles)") : _("No stages recorded"), false);
+
+    uint64_t stages = count[0] > count[1] ? count[0] : count[1];
+    for (uint64_t i = 0; i < stages; ++i) {
+        const char *names[2] = {"", ""};
+        const char *lanes[2] = {"", ""};
+        char lane[2][256];
+        for (size_t side = 0; side < 2; ++side) {
+            field[side][0] = '\0';
+            if (i >= count[side]) continue;
+            const Stage *stage = &inst[side]->stages[i];
+            names[side] = stage->name;
+            lane_label(windows[side], (LaneId){stage->source, stage->lane}, lane[side], sizeof(lane[side]));
+            lanes[side] = lane[side] + 2;
+            uint64_t start = stage->cycle - origin[side];
+            if (stage->open)
+                snprintf(field[side], sizeof(field[side]), _("Start: +%lu  Duration: open"), start);
+            else
+                snprintf(field[side], sizeof(field[side]), _("Start: +%lu  Duration: %lu"), start, stage->duration);
+        }
+        comparison_pair(page, names[0], names[1], true);
+        comparison_pair(page, lanes[0], lanes[1], true);
+        comparison_pair(page, field[0], field[1], true);
+    }
+}
+
+static void render_comparison(ApplicationData *app) {
+    int width = getmaxx(stdscr), height = getmaxy(stdscr);
+    int divider = width / 2;
+    erase();
+    enable_colors_app(app, COLOR_STATUS);
+    print_truncated(stdscr, 0, 0, _("Instruction comparison"), width);
+    if (height > 1)
+        print_truncated(stdscr, height-1, 0, _("Esc: close   Up/Down: scroll"), width-1);
+    disable_colors_app(app, COLOR_STATUS);
+    if (height > 2 && width > 2) {
+        for (int y = 1; y < height-1; ++y) mvaddch(y, divider, ACS_VLINE);
+        ComparisonPage page = {.height = height-2, .offset = app->comparison.offset,
+                               .widths = {divider, width-divider-1},
+                               .columns = {0, divider+1}};
+        enable_colors_app(app, COLOR_TEXT);
+        comparison_body(app, &page);
+        app->comparison.max_offset = page.row > page.height ? page.row-page.height : 0;
+        if (page.offset > app->comparison.max_offset) {
+            app->comparison.offset = page.offset = app->comparison.max_offset;
+            page.row = 0;
+            comparison_body(app, &page);
+        }
+        disable_colors_app(app, COLOR_TEXT);
+    }
+    wnoutrefresh(stdscr);
+    doupdate();
+}
+
 static bool row_has_stages(WindowData *win_data, uint64_t index) {
     Instruction *inst = instruction_at(win_data, index);
     return inst != NULL && inst->valid && inst->stages != NULL && inst->qtty_stages > 0;
@@ -876,9 +1044,12 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
         uint64_t index = win_data->first_instruction;
         uint64_t earliest = UINT64_MAX;
         bool have_stage = false;
+        if (win_data->reveal_jump_row && win_data->revealed_instruction != index)
+            win_data->reveal_jump_row = false;
         while (used < budget) {
+            bool reveal = count == 0 && win_data->reveal_jump_row;
             if (!app_data->config.show_empty_rows &&
-                !visible_instruction(win_data, &index, true)) break;
+                !reveal && !visible_instruction(win_data, &index, true)) break;
             if (count == 0 && index != win_data->first_instruction) {
                 win_data->first_instruction = index;
                 win_data->first_subrow = 0;
@@ -1096,11 +1267,16 @@ void render_status_bar(ApplicationData *app_data) {
         if (app_data->copy_notice != NULL) {
             printw("%s", app_data->copy_notice);
             app_data->copy_notice = NULL;
+        if (app_data->status_notice != NULL) {
+            print_truncated(stdscr, getmaxy(stdscr)-1, command_col,
+                            _(app_data->status_notice),
+                            getmaxx(stdscr) - 7 - (int)length - command_col);
         } else {
             printw(_("Empty rows: %s"),
                    app_data->config.show_empty_rows ? _("on") : _("off"));
         }
     }
+    app_data->status_notice = NULL;
     disable_colors_app(app_data, COLOR_STATUS);
 
     if (app_data->mode == COMMAND) {
@@ -1202,6 +1378,10 @@ static void render_sources(ApplicationData *app_data) {
 }
 
 void render(ApplicationData *app_data) {
+    if (app_data->comparison.active) {
+        render_comparison(app_data);
+        return;
+    }
     if (app_data->active_ids != NULL) {
         render_active_at(app_data);
         return;

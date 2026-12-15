@@ -50,6 +50,8 @@ CommandFixedArglistCallback findpc_cb;
 CommandFixedArglistCallback findinst_cb;
 CommandArglistCallback copyinst_cb;
 CommandFixedArglistCallback activeat_cb;
+CommandArglistCallback finddivergence_cb;
+CommandArglistCallback compareinst_cb;
 CommandNoArgsCallback next_cb;
 CommandNoArgsCallback prev_cb;
 CommandNoArgsCallback back_cb;
@@ -96,6 +98,8 @@ const Command COMMANDS[] = {
     CMD_FIXED_ARGLIST("findinst", 1, findinst_cb),
     CMD_ARGLIST("copyinst", copyinst_cb),
     CMD_FIXED_ARGLIST("activeat", 1, activeat_cb),
+    CMD_ARGLIST("finddivergence", finddivergence_cb),
+    CMD_ARGLIST("compareinst", compareinst_cb),
     CMD_NO_ARGS("next", next_cb),
     CMD_NO_ARGS("prev", prev_cb),
     CMD_NO_ARGS("back", back_cb),
