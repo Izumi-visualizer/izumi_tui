@@ -2,6 +2,7 @@ izumi_core_sources = \
     clip.c \
     command_tree.c \
     commands.c \
+    copyinst.c \
     configure.c \
     files.c \
     help.c \

@@ -1,4 +1,5 @@
 """CLI and real-PTY integration checks; no interactive terminal required."""
+import base64
 import errno
 import fcntl
 import os

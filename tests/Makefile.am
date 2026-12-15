@@ -10,7 +10,7 @@ LDADD += $(LIBIZUMI_LA)
 endif
 test_paths_LDFLAGS = $(AM_LDFLAGS) -Wl,--wrap=getpwnam
 test_faults_LDFLAGS = $(AM_LDFLAGS) -Wl,--wrap=malloc -Wl,--wrap=realloc -Wl,--wrap=strdup -Wl,--wrap=read \
-    -Wl,--wrap=fdopen -Wl,--wrap=fputs -Wl,--wrap=calloc -Wl,--wrap=fprintf
+    -Wl,--wrap=fdopen -Wl,--wrap=fputs -Wl,--wrap=calloc -Wl,--wrap=fprintf -Wl,--wrap=fwrite
 EXTRA_DIST = test.h test_cli.sh test_cli.py check_coverage.py
 TESTS_ENVIRONMENT = IZUMI_BINARY='$(abs_top_builddir)/src/izumi' PYTHON3='$(PYTHON3)'
 MOSTLYCLEANFILES = *.gcda *.gcno *.gcov

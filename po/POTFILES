@@ -2,3 +2,4 @@ src/include/error.h
 src/main.c
 src/help.c
 src/window.c
+src/copyinst.c

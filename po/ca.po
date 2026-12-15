@@ -350,3 +350,8 @@ msgstr "visible"
 #: src/window.c:771
 msgid "Up/Down: select   Space: toggle   Esc: close"
 msgstr "Amunt/avall: selecciona   Espai: mostra o oculta   Esc: tanca"
+msgid "Instruction summary saved"
+msgstr "Resum de la instrucció desat"
+
+msgid "Instruction summary sent to terminal clipboard"
+msgstr "Resum enviat al porta-retalls del terminal"

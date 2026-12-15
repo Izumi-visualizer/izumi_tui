@@ -12,7 +12,9 @@
 static int malloc_after = -1, realloc_after = -1, strdup_after = -1;
 static int read_after = -1, fdopen_after = -1, fputs_after = -1;
 static int fprintf_after = -1;
+static int fwrite_after = -1;
 static int calloc_after = -1;
+size_t __real_fwrite(const void *, size_t, size_t, FILE *);
 void *__real_malloc(size_t);
 void *__real_calloc(size_t, size_t);
 void *__real_realloc(void *, size_t);
@@ -232,6 +234,44 @@ static void help_prompt_allocation_failure(void) {
     free(app.command);
 }
 
+size_t __wrap_fwrite(const void *buffer, size_t size, size_t count, FILE *file) {
+    return file == stdout && fail_now(&fwrite_after) ? 0 :
+        __real_fwrite(buffer, size, count, file);
+}
+
+static void copy_summary_io_failures(void) {
+    InstructionTableArray tables;
+    init_InstructionTableArray(&tables);
+    get_instruction(&tables, 0);
+    line_of_data(&tables, "L\t0\t0\t0x10: nop");
+    WindowData win = {.tables_array = &tables};
+    WindowData *windows[] = {&win};
+    ApplicationData app = {.windows = windows, .windows_qtty = 1};
+    char *path = trace_file("");
+    CHECK(unlink(path) == 0);
+    char cmd[100];
+    snprintf(cmd, sizeof(cmd), "copyinst %s", path);
+    app.command = cmd;
+    fdopen_after = 0;
+    CHECK(run_command(&app) == ERROR_ON_EXE && access(path, F_OK) == -1);
+    free(path);
+
+    FILE *capture = tmpfile();
+    int saved = dup(STDOUT_FILENO);
+    CHECK(capture != NULL && saved >= 0);
+    CHECK(fflush(stdout) == 0 && dup2(fileno(capture), STDOUT_FILENO) >= 0);
+    app.command = "copyinst";
+    fwrite_after = 0;
+    CHECK(run_command(&app) == ERROR_ON_EXE);
+    CHECK(dup2(saved, STDOUT_FILENO) >= 0 && close(saved) == 0);
+    rewind(capture);
+    char bytes[16] = {0};
+    CHECK(fread(bytes, 1, sizeof(bytes) - 1, capture) == strlen("\033]52;c;\033\\"));
+    CHECK(strcmp(bytes, "\033]52;c;\033\\") == 0);
+    CHECK(fclose(capture) == 0);
+    free_InstructionTableArray(&tables);
+}
+
 int main(void) {
     RUN(config_allocation_failures);
     RUN(path_allocation_failures);
@@ -241,5 +281,6 @@ int main(void) {
     RUN(attachment_allocation_failures);
     RUN(search_allocation_failure);
     RUN(help_prompt_allocation_failure);
+    RUN(copy_summary_io_failures);
     return EXIT_SUCCESS;
 }

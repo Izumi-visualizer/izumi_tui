@@ -213,6 +213,7 @@ void close_panel(ApplicationData *app_data, uint64_t panel_id) {
 }
 
 void init_application(ApplicationData *app_data) {
+    app_data->copy_notice = NULL;
     initscr();
     cbreak();
     noecho();
@@ -558,7 +559,7 @@ void print_instruction(ApplicationData *app_data, WindowData *win_data, Configur
     print_instruction_rows(app_data, win_data, config, inst, y, *first_cycle, index, 0, rows, 0);
 }
 
-static Instruction *instruction_at(WindowData *win_data, uint64_t index) {
+Instruction *instruction_at(WindowData *win_data, uint64_t index) {
     InstructionTableArray *tables = win_data->tables_array;
     if (tables == NULL || tables->tables == NULL ||
         index/256 >= tables->qtty_tables || tables->tables[index/256] == NULL)
@@ -1036,8 +1037,13 @@ void render_status_bar(ApplicationData *app_data) {
     if (app_data->mode == NORMAL && app_data->error == NO_ERROR &&
         !app_data->show_marker_delta && !app_data->show_clip_exported) {
         printw(" ");
-        printw(_("Empty rows: %s"),
-               app_data->config.show_empty_rows ? _("on") : _("off"));
+        if (app_data->copy_notice != NULL) {
+            printw("%s", app_data->copy_notice);
+            app_data->copy_notice = NULL;
+        } else {
+            printw(_("Empty rows: %s"),
+                   app_data->config.show_empty_rows ? _("on") : _("off"));
+        }
     }
     disable_colors_app(app_data, COLOR_STATUS);
 

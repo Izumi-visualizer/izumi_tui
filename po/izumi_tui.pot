@@ -346,4 +346,8 @@ msgstr ""
 
 #: src/window.c:771
 msgid "Up/Down: select   Space: toggle   Esc: close"
+msgid "Instruction summary saved"
+msgstr ""
+
+msgid "Instruction summary sent to terminal clipboard"
 msgstr ""

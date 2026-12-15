@@ -201,6 +201,7 @@ struct ApplicationData_s {
     bool show_clip_exported;
     uint64_t clip_instructions;
     ErrorKind error;
+    const char *copy_notice;
 };
 
 typedef struct ApplicationData_s ApplicationData;
@@ -218,6 +219,7 @@ void render(ApplicationData *app_data);
 void render_window(ApplicationData *app_data, WindowData *win_data);
 
 ErrorKind open_instruction_details(ApplicationData *app_data);
+Instruction *instruction_at(WindowData *win_data, uint64_t index);
 
 void move_visible_instruction(WindowData *win_data, bool forward, uint64_t count);
 
