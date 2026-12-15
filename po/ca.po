@@ -108,6 +108,10 @@ msgid "Marker %lu at cycle %lu"
 msgstr "Marcador %lu, cicle %lu"
 
 #, c-format
+msgid "%c%lu: Marker %lu at cycle %lu"
+msgstr "%c%lu: Marcador %lu, cicle %lu"
+
+#, c-format
 msgid "Delta: %lu cycles"
 msgstr "Diferència: %lu cicles"
 

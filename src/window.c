@@ -80,6 +80,7 @@ bool new_window(ApplicationData *app_data) {
 }
 
 void close_window(WindowData *win_data) {
+    unalign_window(win_data);
     if (win_data->tables_array != NULL) {
         free_InstructionTableArray(win_data->tables_array);
         free(win_data->tables_array);
@@ -498,6 +499,57 @@ static Instruction *instruction_at(WindowData *win_data, uint64_t index) {
     return &tables->tables[index/256]->content[index%256];
 }
 
+void unalign_window(WindowData *window) {
+    if (window->alignment_peer == NULL) return;
+    window->alignment_peer->alignment_peer = NULL;
+    window->alignment_peer = NULL;
+}
+
+static void position_at_cycle(WindowData *window, uint64_t cycle) {
+    InstructionTableArray *tables = window->tables_array;
+    uint64_t best_distance = UINT64_MAX;
+    bool found = false;
+    for (uint64_t t = 0; t < tables->qtty_tables; ++t) {
+        InstructionTable *table = tables->tables[t];
+        if (table == NULL) continue;
+        for (uint64_t i = 0; i < 256; ++i) {
+            const Instruction *inst = &table->content[i];
+            if (!inst->valid) continue;
+            for (uint64_t s = 0; s < inst->qtty_stages; ++s) {
+                const Stage *stage = &inst->stages[s];
+                if (stage->duration == 0 && !stage->open) continue;
+                uint64_t distance;
+                if (stage->cycle > cycle) {
+                    distance = stage->cycle-cycle;
+                } else {
+                    uint64_t elapsed = cycle-stage->cycle;
+                    uint64_t duration = stage->duration ? stage->duration : 1;
+                    distance = elapsed < duration ? 0 : elapsed-duration+1;
+                }
+                if (!found || distance < best_distance) {
+                    found = true;
+                    best_distance = distance;
+                    window->first_instruction = t*256+i;
+                    window->first_subrow = 0;
+                }
+                if (distance == 0) return;
+            }
+        }
+    }
+}
+
+void align_windows(WindowData *first, uint64_t first_cycle,
+                   WindowData *second, uint64_t second_cycle) {
+    unalign_window(first);
+    unalign_window(second);
+    first->alignment_peer = second;
+    second->alignment_peer = first;
+    first->alignment_cycle = first->first_cycle = first_cycle;
+    second->alignment_cycle = second->first_cycle = second_cycle;
+    position_at_cycle(first, first_cycle);
+    position_at_cycle(second, second_cycle);
+}
+
 static bool row_has_stages(WindowData *win_data, uint64_t index) {
     Instruction *inst = instruction_at(win_data, index);
     return inst != NULL && inst->valid && inst->stages != NULL && inst->qtty_stages > 0;
@@ -581,6 +633,8 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
     wresize(win_data->win, win_data->height, win_data->width);
     mvwin(win_data->win, win_data->y, win_data->x);
 
+    bool aligned = win_data->alignment_peer != NULL;
+    if (aligned) win_data->first_cycle = win_data->alignment_cycle;
     uint64_t shown_timelines = win_data->height > 3 ? win_data->height-3 : 0;
     if (shown_timelines > win_data->marker_count) shown_timelines = win_data->marker_count;
 
@@ -612,7 +666,7 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
             if (rows > budget-used) rows = budget-used;
             visible[count++] = (VisibleInstruction){inst, index, skip, rows};
             used += rows;
-            if (!win_data->cycle_pinned && inst != NULL && inst->valid) {
+            if (!aligned && !win_data->cycle_pinned && inst != NULL && inst->valid) {
                 for (uint64_t i = 0; i < inst->qtty_stages; ++i) {
                     if (inst->stages[i].cycle < earliest) earliest = inst->stages[i].cycle;
                     have_stage = true;
@@ -675,7 +729,15 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
         uint64_t cycle_timeline = marker->cycle;
 
         char label[128];
-        snprintf(label, sizeof(label), _("Marker %lu at cycle %lu"), i, cycle_timeline);
+        if (aligned) {
+            bool before = cycle_timeline < win_data->first_cycle;
+            uint64_t distance = before ? win_data->first_cycle-cycle_timeline :
+                                         cycle_timeline-win_data->first_cycle;
+            snprintf(label, sizeof(label), _("%c%lu: Marker %lu at cycle %lu"),
+                     before ? '-' : '+', distance, i, cycle_timeline);
+        } else {
+            snprintf(label, sizeof(label), _("Marker %lu at cycle %lu"), i, cycle_timeline);
+        }
         mvwaddstr(win_data->win, init_line_timelines + i, 1, label);
         size_t label_end = 1 + text_chars(label);
         uint64_t label_limit = app_data->config.bar_offset < win_data->width - 1 ?
@@ -718,8 +780,10 @@ void render_window(ApplicationData *app_data, WindowData *win_data) {
         uint64_t right = left + cycles * stride;
 
         char first[24], last[24];
-        uint64_t first_length = snprintf(first, sizeof(first), "v %lu", win_data->first_cycle);
-        uint64_t last_length = snprintf(last, sizeof(last), "%lu", win_data->first_cycle + cycles);
+        uint64_t first_length = aligned ? snprintf(first, sizeof(first), "v +0") :
+            snprintf(first, sizeof(first), "v %lu", win_data->first_cycle);
+        uint64_t last_length = snprintf(last, sizeof(last), aligned ? "+%lu" : "%lu",
+                                        aligned ? cycles : win_data->first_cycle + cycles);
         enable_colors_win(app_data, win_data, COLOR_TEXT_BOLD);
         mvwaddnstr(win_data->win, 0, left, first, win_data->width - 1 - left);
         if (cycles > 0 && right >= left + first_length) {

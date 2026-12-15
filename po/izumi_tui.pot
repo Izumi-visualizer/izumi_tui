@@ -107,6 +107,10 @@ msgid "Marker %lu at cycle %lu"
 msgstr ""
 
 #, c-format
+msgid "%c%lu: Marker %lu at cycle %lu"
+msgstr ""
+
+#, c-format
 msgid "Delta: %lu cycles"
 msgstr ""
 

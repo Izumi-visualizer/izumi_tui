@@ -132,6 +132,8 @@ struct WindowData_s {
     bool cycle_pinned; // Keep a marker or restored cycle across redraws.
     JumpHistory back;
     JumpHistory forward;
+    struct WindowData_s *alignment_peer;
+    uint64_t alignment_cycle;
 
     char *filename;
     TraceWatch trace_watch;
@@ -199,6 +201,10 @@ void move_visible_instruction(WindowData *win_data, bool forward, uint64_t count
 
 void scroll_instruction_rows(WindowData *win_data, bool forward, uint64_t count,
                              bool show_empty_rows);
+
+void align_windows(WindowData *first, uint64_t first_cycle,
+                   WindowData *second, uint64_t second_cycle);
+void unalign_window(WindowData *window);
 
 void clear_lane_sources(WindowData *win_data);
 

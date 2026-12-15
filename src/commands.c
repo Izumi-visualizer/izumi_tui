@@ -91,6 +91,7 @@ ErrorKind open_cb(ApplicationData *app_data, const char * argv[]) {
     // Keep the name the user typed even when a symlink or tilde was resolved.
     free(window->filename);
     window->filename = file_basename(file_name);
+    unalign_window(window);
     clear_lane_sources(window);
     watch_trace(&window->trace_watch, expanded);
     window->reload_pending = false;
@@ -484,6 +485,28 @@ ErrorKind markerdelta_cb(ApplicationData *app_data, const char *argv[]) {
     uint64_t first = win->markers[a].cycle, second = win->markers[b].cycle;
     app_data->marker_delta = first < second ? second - first : first - second;
     app_data->show_marker_delta = true;
+    return NO_ERROR;
+}
+
+ErrorKind alignmarkers_cb(ApplicationData *app_data, const char *argv[]) {
+    if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    uint64_t marker, panel, other_marker;
+    if (!parse_u64(argv[0], &marker) || !parse_u64(argv[1], &panel) ||
+        !parse_u64(argv[2], &other_marker) || panel == app_data->window_focused)
+        return ERROR_WRONG_ARGS;
+    if (panel >= app_data->windows_qtty) return ERROR_IDX_BIGGER;
+
+    WindowData *first = app_data->windows[app_data->window_focused];
+    WindowData *second = app_data->windows[panel];
+    if (marker >= first->marker_count || other_marker >= second->marker_count)
+        return ERROR_IDX_BIGGER;
+    align_windows(first, first->markers[marker].cycle, second, second->markers[other_marker].cycle);
+    return NO_ERROR;
+}
+
+ErrorKind unalignmarkers_cb(ApplicationData *app_data) {
+    if (app_data->windows == NULL) return ERROR_NO_WINDOW;
+    unalign_window(app_data->windows[app_data->window_focused]);
     return NO_ERROR;
 }
 
